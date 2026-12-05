@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>#2 恐竜の歯みがき応援・応援タイマー｜HMC おてほんアプリ</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-ink: #ffffff;
+      --border: #cbd5e1;
+      --target-size: 36px;
+    }
+    @media (pointer: coarse) {
+      :root { --target-size: 44px; }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      block-size: 100dvh;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-wrap: break-word;
+    }
+    .shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      block-size: 100dvh;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 0.75rem;
+      padding:
+        max(0.5rem, env(safe-area-inset-top, 0px))
+        max(0.75rem, env(safe-area-inset-right, 0px))
+        0.5rem
+        max(0.75rem, env(safe-area-inset-left, 0px));
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      min-inline-size: 0;
+    }
+    .title {
+      margin: 0;
+      font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.15rem);
+      font-weight: 700;
+      text-wrap: balance;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 0.35rem 0.75rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn-secondary {
+      background: #f1f5f9;
+    }
+    .stage-wrap {
+      position: relative;
+      min-block-size: 0;
+      min-inline-size: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #ffffff;
+    }
+    dialog {
+      width: min(92vw, 38rem);
+      max-block-size: 85dvh;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.24);
+    }
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .dialog-head h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      text-wrap: balance;
+    }
+    .recipe-pre {
+      margin: 0.75rem 0;
+      padding: 0.9rem;
+      border-radius: 0.75rem;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .ext-box {
+      margin-top: 0.9rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 0.75rem;
+      background: #fef9c3;
+      font-size: 0.88rem;
+    }
+    .ext-box h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.92rem;
+    }
+    .ext-box ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+    .ext-box li + li { margin-top: 0.3rem; }
+    .ext-box code { overflow-wrap: anywhere; }
+    .hint {
+      margin: 0.5rem 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-wrap: pretty;
+    }
+    .dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <a class="btn btn-secondary" href="../index.html">← 広場に戻る</a>
+        <span class="badge">#2 お役立ちツール</span>
+        <h1 class="title">⏱️ 恐竜の歯みがき応援・応援タイマー</h1>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-primary" id="open-recipe-btn">🪄 レシピを見る</button>
+        <a class="btn btn-secondary" href="https://youtu.be/528xuPq7yqQ" target="_blank" rel="noopener noreferrer">📺 動画を見る</a>
+        <a class="btn" href="./app.html">⛶ 全画面で開く</a>
+      </div>
+    </header>
+    <main class="stage-wrap">
+      <iframe
+        src="./app.html"
+        title="恐竜の歯みがき応援・応援タイマー（おてほんアプリ）"
+        sandbox="allow-scripts allow-same-origin"
+      ></iframe>
+    </main>
+  </div>
+
+  <dialog id="recipe-dialog" aria-labelledby="recipe-dialog-title">
+    <div class="dialog-head">
+      <h2 id="recipe-dialog-title">🪄 コピペで試せる3行の魔法レシピ</h2>
+      <button type="button" class="btn" id="close-recipe-btn" aria-label="閉じる">✕</button>
+    </div>
+    <p class="hint">Google Gemini（Canvas ON）や Claude にそのまま貼って、15〜30秒待つとあなただけのアプリが作れます！</p>
+    <pre class="recipe-pre" id="recipe-text">① 恐竜の「歯みがき応援」応援タイマーアプリをHTML1つで作って
+② スタートを押すとカウントダウンが進み、恐竜の応援セリフと進捗バーが動くよ
+③ 【続けて修正】キャラは80px以内におさめて、画面からはみ出さないで！</pre>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="copy-recipe-btn">📋 3行レシピをコピー</button>
+      <a class="btn btn-secondary" href="https://youtu.be/rvo_WGe9c5c" target="_blank" rel="noopener noreferrer">📱 1分遊び方ガイド</a>
+    </div>
+    <div class="ext-box">
+        <h3>🚀 続けて足せる「4行目」チャレンジ</h3>
+        <ul><li><code>④「毎日つづけると恐竜のごほうびメダルが増える機能」を続けて足してみよう！</code></li><li><code>④「家族みんなで使える効果音や応援メッセージ」を続けて足してみよう！</code></li></ul>
+      </div>
+  </dialog>
+
+  <script>
+    const dialog = document.getElementById('recipe-dialog');
+    const openBtn = document.getElementById('open-recipe-btn');
+    const closeBtn = document.getElementById('close-recipe-btn');
+    const copyBtn = document.getElementById('copy-recipe-btn');
+    const recipeText = document.getElementById('recipe-text').textContent;
+
+    openBtn.addEventListener('click', () => {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', 'open');
+    });
+    closeBtn.addEventListener('click', () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    });
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog && typeof dialog.close === 'function') dialog.close();
+    });
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(recipeText);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = recipeText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      copyBtn.textContent = '✅ コピーしました！';
+      setTimeout(() => { copyBtn.textContent = '📋 3行レシピをコピー'; }, 2200);
+    });
+  </script>
+</body>
+</html>

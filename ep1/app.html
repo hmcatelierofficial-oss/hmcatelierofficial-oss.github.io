@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMC ことばの魔法アトリエ - 消防車ドレミ作曲ピアノ</title>
+    <style>
+        :root {
+            --bg-color: #e0f7fa; /* パステル水色 */
+            --header-color: #80deea; /* パステルシアン */
+            --key-color: #b2ebf2; /* パステルライトシアン */
+            --key-active-color: #00bcd4; /* シアン */
+            --button-color: #ffccbc; /* パステルオレンジ */
+            --button-active-color: #ff8a65; /* オレンジ */
+            --text-color: #263238; /* 濃い灰色 */
+            --accent-color: #ffeb3b; /* 黄色 */
+            --fire-engine-red: #ef5350; /* 消防車赤 */
+            --fire-engine-light: #ffcdd2; /* 消防車ライト */
+            --wheel-color: #424242; /* 車輪色 */
+            --sparkle-color: #fffacd; /* キラキラ色 */
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 600px; /* 610x640対応 */
+            height: 100%;
+            max-height: 630px; /* 610x640対応 */
+            box-sizing: border-box;
+            justify-content: space-between;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .header {
+            background-color: var(--header-color);
+            width: 100%;
+            padding: 8px 0;
+            text-align: center;
+            border-radius: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            font-size: clamp(1.2em, 4vw, 1.8em);
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .header span {
+            display: block;
+            font-size: 0.7em;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        .fire-engine-display {
+            width: 100%;
+            height: clamp(80px, 15vh, 120px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        .fire-engine {
+            font-size: clamp(4em, 12vw, 8em); /* 消防車絵文字のサイズ */
+            line-height: 1;
+            position: relative;
+            animation: bounce 2s infinite ease-in-out;
+            transform-origin: bottom;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.2));
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .sparkle-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .sparkle {
+            position: absolute;
+            background-color: var(--sparkle-color);
+            border-radius: 50%;
+            opacity: 0;
+            transform: scale(0);
+            animation: sparkle-anim 1s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes sparkle-anim {
+            0% { opacity: 1; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); transform: translateY(-50px); }
+        }
+
+        .keyboard {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+            flex-wrap: wrap;
+            margin-bottom: 5px;
+        }
+
+        .key {
+            background-color: var(--key-color);
+            border: none;
+            border-radius: 12px;
+            padding: clamp(10px, 2vw, 15px) 0;
+            width: calc(100% / 8 - 4px); /* 8鍵盤 */
+            min-width: 45px; /* Shorts対応 */
+            max-width: 70px;
+            font-size: clamp(1.2em, 4vw, 1.8em);
+            font-weight: bold;
+            color: var(--text-color);
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--header-color);
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .key:active, .key.active {
+            background-color: var(--key-active-color);
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--header-color);
+            color: white;
+        }
+
+        .key-label {
+            position: relative;
+            z-index: 1;
+        }
+
+        .key-light {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            transition: opacity 0.1s ease;
+            z-index: 0;
+        }
+
+        .key.active .key-light {
+            opacity: 1;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        .control-button {
+            background-color: var(--button-color);
+            border: none;
+            border-radius: 10px;
+            padding: clamp(8px, 2vw, 12px) clamp(12px, 3vw, 18px);
+            font-size: clamp(0.9em, 3vw, 1.2em);
+            font-weight: bold;
+            color: var(--text-color);
+            cursor: pointer;
+            box-shadow: 0 3px 0 var(--button-active-color);
+            transition: all 0.1s ease;
+            flex-grow: 1;
+            min-width: 100px; /* Shorts対応 */
+            max-width: 180px;
+        }
+
+        .control-button:active, .control-button.active {
+            background-color: var(--button-active-color);
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 var(--button-active-color);
+            color: white;
+        }
+
+        .dx-features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 5px;
+            padding: 5px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .dx-feature-item {
+            background-color: var(--accent-color);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: clamp(0.8em, 2.5vw, 1.1em);
+            font-weight: bold;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 0 #fbc02d;
+            transition: all 0.1s ease;
+            cursor: pointer;
+        }
+        .dx-feature-item.active {
+            background-color: #fbc02d;
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 #fbc02d;
+        }
+        .dx-feature-item span {
+            font-size: 1.2em;
+        }
+
+        .rainbow-text {
+            animation: rainbow 3s infinite linear;
+        }
+
+        @keyframes rainbow {
+            0% { color: red; }
+            14% { color: orange; }
+            28% { color: yellow; }
+            42% { color: green; }
+            57% { color: blue; }
+            71% { color: indigo; }
+            85% { color: violet; }
+            100% { color: red; }
+        }
+
+        .medal-count, .combo-count {
+            background-color: #fff;
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-size: 0.9em;
+            margin-left: 5px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .fireworks-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        .firework {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(white, rgba(255, 255, 0, 0.8));
+            border-radius: 50%;
+            opacity: 0;
+            animation: firework-burst 1s forwards;
+        }
+
+        @keyframes firework-burst {
+            0% { transform: scale(0); opacity: 1; }
+            20% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .firework::before, .firework::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+            border-radius: inherit;
+        }
+
+        .firework::before { transform: rotate(45deg); }
+        .firework::after { transform: rotate(90deg); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            HMC ことばの魔法アトリエ<br>
+            <span>消防車のドレミ作曲・おと遊びピアノ</span>
+        </div>
+
+        <div class="fire-engine-display">
+            <div class="fire-engine" id="fireEngine">
+                🚒
+            </div>
+            <div class="sparkle-container" id="sparkleContainer"></div>
+            <div class="fireworks-container" id="fireworksContainer"></div>
+        </div>
+
+        <div class="keyboard" id="keyboard">
+            <button class="key" data-note="C4"><span class="key-label">ド</span><div class="key-light"></div></button>
+            <button class="key" data-note="D4"><span class="key-label">レ</span><div class="key-light"></div></button>
+            <button class="key" data-note="E4"><span class="key-label">ミ</span><div class="key-light"></div></button>
+            <button class="key" data-note="F4"><span class="key-label">ファ</span><div class="key-light"></div></button>
+            <button class="key" data-note="G4"><span class="key-label">ソ</span><div class="key-light"></div></button>
+            <button class="key" data-note="A4"><span class="key-label">ラ</span><div class="key-light"></div></button>
+            <button class="key" data-note="B4"><span class="key-label">シ</span><div class="key-light"></div></button>
+            <button class="key" data-note="C5"><span class="key-label">ド↑</span><div class="key-light"></div></button>
+        </div>
+
+        <div class="controls">
+            <button class="control-button" id="autoPlayToggle">🎵 自動演奏 (ON)</button>
+            <button class="control-button" id="melodyPlayButton">🎶 お手本メロディ</button>
+            <button class="control-button" id="rhythmToggle">🥁 リズム伴奏 (OFF)</button>
+        </div>
+
+        <div class="dx-features">
+            <div class="dx-feature-item" id="medalDisplay">
+                <span>🏅</span> メダル: <span class="medal-count" id="medalCount">0</span>
+            </div>
+            <div class="dx-feature-item" id="comboDisplay">
+                <span>🔥</span> コンボ: <span class="combo-count" id="comboCount">0</span>
+            </div>
+            <div class="dx-feature-item" id="rainbowToggle">
+                <span class="rainbow-text">🌈</span> レインボー
+            </div>
+            <div class="dx-feature-item" id="fireworksTrigger">
+                <span>🎆</span> 花火
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let audioContext;
+        let masterGainNode;
+        let rhythmGainNode;
+        let autoPlayInterval;
+        let melodyInterval;
+        let currentMelodyIndex = 0;
+        let isAutoPlaying = true;
+        let isRhythmPlaying = false;
+        let isRainbowActive = false;
+        let medalCount = 0;
+        let comboCount = 0;
+        let lastNoteTime = 0;
+        const COMBO_THRESHOLD = 800; // ms
+
+        const notes = {
+            'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
+            'G4': 392.00, 'A4': 440.00, 'B4': 493.88, 'C5': 523.25
+        };
+        const noteLabels = ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ', 'ド↑'];
+        const keyElements = Array.from(document.querySelectorAll('.key'));
+        const autoPlayToggleButton = document.getElementById('autoPlayToggle');
+        const melodyPlayButton = document.getElementById('melodyPlayButton');
+        const rhythmToggleButton = document.getElementById('rhythmToggle');
+        const fireEngine = document.getElementById('fireEngine');
+        const sparkleContainer = document.getElementById('sparkleContainer');
+        const fireworksContainer = document.getElementById('fireworksContainer');
+        const rainbowToggle = document.getElementById('rainbowToggle');
+        const fireworksTrigger = document.getElementById('fireworksTrigger');
+        const medalCountDisplay = document.getElementById('medalCount');
+        const comboCountDisplay = document.getElementById('comboCount');
+
+        // 消防車のメロディ (ドレミ作曲)
+        // ドレミファソラシド ソミド
+        const fireEngineMelody = [
+            { note: 'C4', duration: 0.3 }, { note: 'D4', duration: 0.3 }, { note: 'E4', duration: 0.3 },
+            { note: 'F4', duration: 0.3 }, { note: 'G4', duration: 0.3 }, { note: 'A4', duration: 0.3 },
+            { note: 'B4', duration: 0.3 }, { note: 'C5', duration: 0.6 },
+            { note: 'G4', duration: 0.4 }, { note: 'E4', duration: 0.4 }, { note: 'C4', duration: 0.8, delay: 0.5 }
+        ];
+
+        // リズム伴奏 (シンプルなキックとスネア)
+        const rhythmPattern = [
+            { type: 'kick', time: 0 },
+            { type: 'snare', time: 0.5 },
+            { type: 'kick', time: 1 },
+            { type: 'snare', time: 1.5 }
+        ];
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                masterGainNode = audioContext.createGain();
+                masterGainNode.gain.value = 0.3; // 全体音量
+                masterGainNode.connect(audioContext.destination);
+
+                rhythmGainNode = audioContext.createGain();
+                rhythmGainNode.gain.value = 0.5; // リズム音量
+                rhythmGainNode.connect(audioContext.destination);
+            }
+        }
+
+        function playNote(frequency, duration, targetGain = masterGainNode) {
+            initAudio();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.type = 'sine'; // 正弦波
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(1, audioContext.currentTime + 0.01); // Attack
+            gainNode.gain.linearRampToValueAtTime(0.5, audioContext.currentTime + 0.05); // Decay (Sustain level)
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration + 0.05); // Release
+
+            oscillator.connect(gainNode);
+            gainNode.connect(targetGain);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration + 0.05);
+        }
+
+        function playKick(time) {
+            initAudio();
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.frequency.setValueAtTime(150, time);
+            gain.gain.setValueAtTime(1, time);
+            osc.frequency.exponentialRampToValueAtTime(30, time + 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+            osc.connect(gain);
+            gain.connect(rhythmGainNode);
+            osc.start(time);
+            osc.stop(time + 0.1);
+        }
+
+        function playSnare(time) {
+            initAudio();
+            const noise = audioContext.createBufferSource();
+            const bufferSize = audioContext.sampleRate * 0.2; // 0.2 seconds of noise
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const output = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            noise.buffer = buffer;
+            const noiseGain = audioContext.createGain();
+            noiseGain.gain.setValueAtTime(0.5, time);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+            noise.connect(noiseGain);
+            noiseGain.connect(rhythmGainNode);
+            noise.start(time);
+            noise.stop(time + 0.2);
+
+            const osc = audioContext.createOscillator();
+            const oscGain = audioContext.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(200, time);
+            oscGain.gain.setValueAtTime(0.5, time);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+            osc.connect(oscGain);
+            oscGain.connect(rhythmGainNode);
+            osc.start(time);
+            osc.stop(time + 0.1);
+        }
+
+        function triggerKey(noteName) {
+            const key = keyElements.find(k => k.dataset.note === noteName);
+            if (key) {
+                key.classList.add('active');
+                setTimeout(() => key.classList.remove('active'), 150);
+                playNote(notes[noteName], 0.4);
+                createSparkle(key);
+                updateCombo();
+            }
+        }
+
+        function startAutoPlay() {
+            if (autoPlayInterval) clearInterval(autoPlayInterval);
+            currentMelodyIndex = 0;
+            autoPlayInterval = setInterval(() => {
+                if (currentMelodyIndex < fireEngineMelody.length) {
+                    const noteData = fireEngineMelody[currentMelodyIndex];
+                    setTimeout(() => {
+                        triggerKey(noteData.note);
+                        fireEngine.style.animation = 'none';
+                        void fireEngine.offsetWidth; // Reflow
+                        fireEngine.style.animation = 'bounce 2s infinite ease-in-out';
+                    }, (noteData.delay || 0) * 1000); // delayプロパティがあれば適用
+                    currentMelodyIndex++;
+                } else {
+                    currentMelodyIndex = 0; // ループ
+                }
+            }, 500); // 0.5秒ごとに次の音を再生
+            autoPlayToggleButton.textContent = '🎵 自動演奏 (ON)';
+            autoPlayToggleButton.classList.add('active');
+        }
+
+        function stopAutoPlay() {
+            clearInterval(autoPlayInterval);
+            autoPlayInterval = null;
+            autoPlayToggleButton.textContent = '🎵 自動演奏 (OFF)';
+            autoPlayToggleButton.classList.remove('active');
+        }
+
+        function playMelodyOnce() {
+            if (melodyInterval) return; // 既に再生中なら何もしない
+
+            let index = 0;
+            let totalTime = 0;
+            melodyPlayButton.classList.add('active');
+
+            const playNextNote = () => {
+                if (index < fireEngineMelody.length) {
+                    const noteData = fireEngineMelody[index];
+                    const delay = noteData.delay || 0;
+                    setTimeout(() => {
+                        triggerKey(noteData.note);
+                        fireEngine.style.animation = 'none';
+                        void fireEngine.offsetWidth; // Reflow
+                        fireEngine.style.animation = 'bounce 2s infinite ease-in-out';
+                    }, delay * 1000);
+                    totalTime += (noteData.duration + delay) * 1000;
+                    index++;
+                    melodyInterval = setTimeout(playNextNote, (noteData.duration + delay) * 1000);
+                } else {
+                    clearTimeout(melodyInterval);
+                    melodyInterval = null;
+                    melodyPlayButton.classList.remove('active');
+                }
+            };
+            playNextNote();
+        }
+
+        function toggleRhythm() {
+            isRhythmPlaying = !isRhythmPlaying;
+            rhythmToggleButton.textContent = `🥁 リズム伴奏 (${isRhythmPlaying ? 'ON' : 'OFF'})`;
+            rhythmToggleButton.classList.toggle('active', isRhythmPlaying);
+
+            if (isRhythmPlaying) {
+                startRhythm();
+            } else {
+                stopRhythm();
+            }
+        }
+
+        let rhythmLoopInterval;
+        function startRhythm() {
+            if (rhythmLoopInterval) clearInterval(rhythmLoopInterval);
+            rhythmLoopInterval = setInterval(() => {
+                const currentTime = audioContext.currentTime;
+                rhythmPattern.forEach(beat => {
+                    if (beat.type === 'kick') playKick(currentTime + beat.time);
+                    if (beat.type === 'snare') playSnare(currentTime + beat.time);
+                });
+            }, 2000); // 2秒ごとにパターンを繰り返す
+        }
+
+        function stopRhythm() {
+            clearInterval(rhythmLoopInterval);
+            rhythmLoopInterval = null;
+        }
+
+        function createSparkle(keyElement) {
+            const sparkle = document.createElement('div');
+            sparkle.classList.add('sparkle');
+            const rect = keyElement.getBoundingClientRect();
+            const containerRect = sparkleContainer.getBoundingClientRect();
+            sparkle.style.left = `${rect.left + rect.width / 2 - containerRect.left}px`;
+            sparkle.style.top = `${rect.top - containerRect.top}px`;
+            sparkle.style.width = sparkle.style.height = `${Math.random() * 10 + 10}px`;
+            sparkleContainer.appendChild(sparkle);
+            sparkle.addEventListener('animationend', () => sparkle.remove());
+        }
+
+        function createFireworks(x, y) {
+            const firework = document.createElement('div');
+            firework.classList.add('firework');
+            firework.style.left = `${x}px`;
+            firework.style.top = `${y}px`;
+            fireworksContainer.appendChild(firework);
+            firework.addEventListener('animationend', () => firework.remove());
+        }
+
+        function triggerFireworks() {
+            const containerRect = fireworksContainer.getBoundingClientRect();
+            for (let i = 0; i < 5; i++) {
+                const x = Math.random() * containerRect.width;
+                const y = Math.random() * containerRect.height;
+                createFireworks(x, y);
+            }
+            fireworksTrigger.classList.add('active');
+            setTimeout(() => fireworksTrigger.classList.remove('active'), 200);
+        }
+
+        function updateMedal(amount) {
+            medalCount += amount;
+            medalCountDisplay.textContent = medalCount;
+            if (medalCount >= 10) { // 例: 10メダルで花火
+                triggerFireworks();
+                medalCount = 0; // リセット
+                medalCountDisplay.textContent = medalCount;
+            }
+        }
+
+        function updateCombo() {
+            const currentTime = performance.now();
+            if (currentTime - lastNoteTime < COMBO_THRESHOLD) {
+                comboCount++;
+            } else {
+                comboCount = 1; // 新しいコンボ開始
+            }
+            lastNoteTime = currentTime;
+            comboCountDisplay.textContent = comboCount;
+
+            if (comboCount > 0 && comboCount % 5 === 0) { // 5コンボごとにメダル
+                updateMedal(1);
+            }
+        }
+
+        function toggleRainbow() {
+            isRainbowActive = !isRainbowActive;
+            document.querySelectorAll('.key-label, .header span, .control-button, .dx-feature-item').forEach(el => {
+                if (isRainbowActive) {
+                    el.classList.add('rainbow-text');
+                } else {
+                    el.classList.remove('rainbow-text');
+                }
+            });
+            rainbowToggle.classList.toggle('active', isRainbowActive);
+        }
+
+        // イベントリスナー設定
+        keyElements.forEach(key => {
+            key.addEventListener('click', () => {
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                triggerKey(key.dataset.note);
+                updateMedal(0.1); // 鍵盤を押すたびに少しメダル
+            });
+        });
+
+        autoPlayToggleButton.addEventListener('click', () => {
+            if (isAutoPlaying) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+            isAutoPlaying = !isAutoPlaying;
+        });
+
+        melodyPlayButton.addEventListener('click', () => {
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            playMelodyOnce();
+        });
+
+        rhythmToggleButton.addEventListener('click', toggleRhythm);
+        rainbowToggle.addEventListener('click', toggleRainbow);
+        fireworksTrigger.addEventListener('click', triggerFireworks);
+
+        // 初期化とオートデモ開始
+        document.addEventListener('DOMContentLoaded', () => {
+            initAudio(); // AudioContextを初期化
+            startAutoPlay(); // 読み込み直後から自動演奏デモ開始
+        });
+    </script>
+</body>
+</html>

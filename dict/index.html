@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AIことば逆引きずかん｜HMC おてほんアプリ広場</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --target-size: 36px;
+    }
+    @media (pointer: coarse) {
+      :root { --target-size: 44px; }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", system-ui, sans-serif;
+      background: linear-gradient(170deg, #eff6ff 0%, #f8fafc 45%, #ecfdf5 100%);
+      color: var(--ink);
+      overflow-wrap: break-word;
+      -webkit-text-size-adjust: 100%;
+    }
+    :where(a, code) { overflow-wrap: anywhere; }
+    ruby { ruby-position: over; white-space: nowrap; }
+    rt { font-size: 0.56em; font-weight: 800; color: #cbd5e1; }
+    [hidden], .btn[hidden] { display: none !important; }
+
+    .page-wrap {
+      max-inline-size: 64rem;
+      margin-inline: auto;
+      padding:
+        max(0.75rem, env(safe-area-inset-top, 0px))
+        max(0.75rem, env(safe-area-inset-right, 0px))
+        max(2rem, env(safe-area-inset-bottom, 0px))
+        max(0.75rem, env(safe-area-inset-left, 0px));
+    }
+
+    /* Non-sticky Header */
+    .hero-head {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid var(--border);
+      border-radius: 1.1rem;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.7rem;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-inline-size: 0;
+      flex-wrap: wrap;
+    }
+    .hero-title {
+      margin: 0;
+      font-size: clamp(1.05rem, 0.95rem + 0.65vw, 1.4rem);
+      font-weight: 900;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+    .hero-sub {
+      margin: 0.45rem 0 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+    .hero-sub strong { color: var(--ink); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 0.32rem 0.7rem;
+      border-radius: 0.75rem;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-help {
+      background: var(--blue-soft);
+      border-color: #93c5fd;
+      color: #1e40af;
+    }
+    .btn-sound[aria-pressed="false"] {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .btn:focus-visible,
+    .tab-btn:focus-visible,
+    .mini-stage:focus-visible,
+    .search-input:focus-visible,
+    .search-clear:focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+
+    /* Sticky Lookup Bar */
+    .lookup-bar {
+      position: sticky;
+      inset-block-start: max(0.35rem, env(safe-area-inset-top, 0px));
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 2px solid #94a3b8;
+      border-radius: 1rem;
+      padding: 0.5rem;
+      margin-bottom: 0.9rem;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+    .tab-btn {
+      min-block-size: max(var(--target-size), 42px);
+      min-inline-size: 0;
+      padding: 0.35rem 0.5rem;
+      border-radius: 0.78rem;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-btn[data-tab="move"][aria-selected="true"] {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    .tab-btn[data-tab="fix"][aria-selected="true"] {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-inline-size: 0;
+    }
+    .search-input {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: max(var(--target-size), 40px);
+      padding: 0.38rem 0.7rem;
+      border-radius: 0.75rem;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .search-input::placeholder { color: #64748b; font-weight: 600; }
+    .search-clear {
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      border-radius: 0.75rem;
+      border: 1.5px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .result-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 0.7rem;
+      margin-bottom: 0.75rem;
+      border-radius: 0.8rem;
+      background: #fef9c3;
+      border: 1.5px solid #facc15;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #713f12;
+    }
+
+    /* Group Headings & Card Grid */
+    .group-section { margin-bottom: 1.35rem; }
+    .group-title {
+      margin: 0 0 0.65rem;
+      padding-left: 0.55rem;
+      border-left: 4px solid var(--blue);
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .group-title.is-fix { border-left-color: var(--emerald); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.85rem;
+    }
+    @media (min-width: 720px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .dict-card {
+      min-inline-size: 0;
+      background: var(--surface);
+      border: 2px solid #cbd5e1;
+      border-radius: 1.1rem;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .dict-card.is-fix { border-color: #6ee7b7; }
+    .dict-card.is-move { border-color: #93c5fd; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .role-pill {
+      flex-shrink: 0;
+      padding: 0.14rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      background: var(--blue-soft);
+      color: #1e40af;
+    }
+    .role-pill.is-fix {
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+
+    /* Interactive CSS Mini-Stage */
+    .mini-stage {
+      inline-size: 100%;
+      block-size: 94px;
+      padding: 0.4rem 0.55rem;
+      border-radius: 0.85rem;
+      border: 2px solid #bae6fd;
+      background: linear-gradient(155deg, #e0f2fe 0%, #fef9c3 65%, #fce7f3 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .mini-stage.theme-night {
+      background: radial-gradient(circle at 50% 45%, #312e81 0%, #0f172a 100%);
+      border-color: #6366f1;
+      color: #f8fafc;
+    }
+    .mini-stage.theme-disco {
+      background: radial-gradient(circle at 50% 45%, #fef08a 0%, #c084fc 52%, #1e1b4b 100%);
+      border-color: #a855f7;
+    }
+    .mini-stage.theme-fix {
+      background: linear-gradient(155deg, #f8fafc 0%, #ecfdf5 100%);
+      border-color: #6ee7b7;
+      padding: 0.35rem;
+    }
+    .stage-hint {
+      position: absolute;
+      inset-block-start: 4px;
+      inset-inline-end: 6px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 0.06rem 0.38rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #334155;
+      pointer-events: none;
+    }
+    .mini-stage.replaying { animation: stagePulse 0.32s ease; }
+    @keyframes stagePulse { 0% { transform: scale(0.985); } 50% { transform: scale(1.015); } 100% { transform: scale(1); } }
+
+    /* Move Mini Animations */
+    .m-piano { display: flex; gap: 0.35rem; align-items: flex-end; }
+    .m-key {
+      inline-size: 2.35rem;
+      block-size: 3.1rem;
+      border-radius: 0.45rem;
+      border: 2px solid #94a3b8;
+      background: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 900;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 0.2rem;
+    }
+    .m-k1 { animation: keyLit 1.8s infinite 0s; }
+    .m-k2 { animation: keyLit 1.8s infinite 0.6s; }
+    .m-k3 { animation: keyLit 1.8s infinite 1.2s; }
+    .m-note { font-size: 1.35rem; margin-left: 0.35rem; animation: floatUp 1.8s ease-in-out infinite; }
+    @keyframes keyLit {
+      0%, 28% { background: #fde047; border-color: #eab308; transform: translateY(3px); }
+      35%, 100% { background: #ffffff; border-color: #94a3b8; transform: translateY(0); }
+    }
+    @keyframes floatUp {
+      0%, 100% { transform: translateY(4px) scale(0.95); opacity: 0.75; }
+      50% { transform: translateY(-8px) scale(1.15); opacity: 1; }
+    }
+
+    .m-burst-wrap { position: relative; display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; }
+    .m-center { font-size: 2rem; z-index: 2; }
+    .m-sp { position: absolute; font-size: 1.15rem; animation: spPop 1.4s ease-out infinite; }
+    .m-sp1 { --tx: -42px; --ty: -18px; }
+    .m-sp2 { --tx: 44px; --ty: -20px; animation-delay: 0.2s; }
+    .m-sp3 { --tx: -34px; --ty: 22px; animation-delay: 0.35s; }
+    .m-sp4 { --tx: 38px; --ty: 20px; animation-delay: 0.15s; }
+    @keyframes spPop {
+      0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+      25% { opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.2); opacity: 0; }
+    }
+
+    .m-balloon-row { display: flex; align-items: center; gap: 0.65rem; font-weight: 900; }
+    .m-bal { font-size: 2.1rem; animation: balFloat 1.6s ease-in-out infinite; }
+    .m-score {
+      background: #ffffff; border: 2px solid #f43f5e; color: #9f1239;
+      border-radius: 999px; padding: 0.18rem 0.55rem; font-size: 0.82rem;
+    }
+    @keyframes balFloat {
+      0%, 100% { transform: translateY(7px) scale(1); }
+      60% { transform: translateY(-7px) scale(1.1); }
+    }
+
+    .m-dance { font-size: 2.25rem; animation: danceWiggle 0.85s ease-in-out infinite alternate; }
+    @keyframes danceWiggle {
+      0% { transform: translateX(-16px) rotate(-12deg); }
+      100% { transform: translateX(16px) rotate(12deg); }
+    }
+
+    .m-mix { display: flex; align-items: center; gap: 0.38rem; font-size: 1.45rem; font-weight: 900; }
+    .m-mix-res { font-size: 1.85rem; animation: popPulse 1.6s ease-in-out infinite; }
+    @keyframes popPulse { 0%, 100% { transform: scale(0.9); } 50% { transform: scale(1.22); } }
+
+    .m-reel { display: flex; align-items: center; gap: 0.5rem; font-weight: 900; }
+    .m-reel-win {
+      inline-size: 3.1rem; block-size: 3.1rem; border-radius: 0.7rem;
+      background: #ffffff; border: 2.5px solid #f59e0b; overflow: hidden;
+      display: flex; align-items: flex-start; justify-content: center;
+    }
+    .m-reel-strip { display: flex; flex-direction: column; animation: reelSpin 1.8s steps(3) infinite; }
+    .m-reel-strip span { inline-size: 3rem; block-size: 3rem; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; }
+    @keyframes reelSpin { from { transform: translateY(0); } to { transform: translateY(-9rem); } }
+
+    .m-timer { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; inline-size: 78%; }
+    .m-timer-num { font-size: 1.25rem; font-weight: 900; color: #0f172a; }
+    .m-bar { inline-size: 100%; block-size: 11px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .m-bar-fill { block-size: 100%; background: linear-gradient(90deg, #38bdf8, #f472b6, #facc15); animation: barGrow 2.2s linear infinite; }
+    @keyframes barGrow { 0% { inline-size: 12%; } 100% { inline-size: 100%; } }
+
+    .m-if { display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 900; }
+    .m-if-chip {
+      background: #ffffff; border: 2px solid #60a5fa; border-radius: 0.65rem;
+      padding: 0.25rem 0.5rem; display: flex; align-items: center; gap: 0.25rem;
+      animation: altGlow 2.4s infinite;
+    }
+    .m-if-chip.b { animation-delay: 1.2s; border-color: #f59e0b; }
+    @keyframes altGlow { 0%, 45% { transform: scale(1.06); box-shadow: 0 3px 8px rgba(37,99,235,0.2); } 55%, 100% { transform: scale(0.96); opacity: 0.72; } }
+
+    .m-pair { display: flex; align-items: center; gap: 0.45rem; }
+    .m-card {
+      inline-size: 2.5rem; block-size: 3rem; border-radius: 0.55rem;
+      background: #dcfce7; border: 2.5px solid #22c55e; font-size: 1.45rem;
+      display: flex; align-items: center; justify-content: center;
+      animation: cardMatch 2s ease-in-out infinite;
+    }
+    @keyframes cardMatch { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.08); } }
+
+    .m-sort { display: flex; align-items: center; gap: 0.45rem; font-size: 1.45rem; font-weight: 900; }
+    .m-sort-toy { animation: toyHop 1.4s ease-in-out infinite; }
+    @keyframes toyHop { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(6px) translateY(-4px); } }
+
+    .m-medal-row { display: flex; align-items: center; gap: 0.5rem; font-weight: 900; }
+    .m-medal { font-size: 2.2rem; animation: hopLoop 0.9s ease-in-out infinite alternate; }
+    @keyframes hopLoop { from { transform: translateY(3px); } to { transform: translateY(-7px) scale(1.08); } }
+
+    .m-fact { display: flex; align-items: center; gap: 0.55rem; }
+    .m-bubble {
+      background: #ffffff; color: #0f172a; border-radius: 0.75rem;
+      padding: 0.28rem 0.58rem; font-size: 0.78rem; font-weight: 800;
+      animation: popPulse 2.2s ease-in-out infinite;
+    }
+
+    /* Fix Before -> After Mini Boxes */
+    .ba-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0.32rem;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+    .ba-box {
+      min-inline-size: 0;
+      block-size: 100%;
+      border-radius: 0.6rem;
+      padding: 0.2rem 0.32rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .ba-box.bad {
+      background: #fef2f2;
+      border: 2px dashed #ef4444;
+    }
+    .ba-box.good {
+      background: #ecfdf5;
+      border: 2px solid #10b981;
+    }
+    .ba-tag {
+      position: absolute;
+      inset-block-start: 2px;
+      inset-inline-start: 4px;
+      font-size: 0.62rem;
+      font-weight: 900;
+    }
+    .ba-box.bad .ba-tag { color: #b91c1c; }
+    .ba-box.good .ba-tag { color: #047857; }
+    .ba-arrow { font-size: 1rem; font-weight: 900; color: #059669; }
+    .ba-vis {
+      margin-top: 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.22rem;
+      white-space: nowrap;
+    }
+    .ba-pill {
+      background: #10b981;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 0.14rem 0.45rem;
+      font-size: 0.68rem;
+      font-weight: 900;
+    }
+    .ba-pill.bad-btn {
+      background: #cbd5e1;
+      color: #475569;
+      padding: 0.04rem 0.22rem;
+      font-size: 0.56rem;
+    }
+
+    /* Usage Note + AI Phrase Box */
+    .usage-note {
+      margin: 0;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: #334155;
+      font-weight: 700;
+      text-wrap: pretty;
+    }
+    .phrase-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 0.85rem;
+      padding: 0.6rem 0.72rem;
+    }
+    .phrase-ruby {
+      margin: 0;
+      font-size: clamp(0.88rem, 0.82rem + 0.25vw, 0.96rem);
+      font-weight: 800;
+      line-height: 1.88;
+      color: #ffffff;
+    }
+
+    /* Card Copy Footer */
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .copy-button {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #082f49;
+      font-weight: 900;
+    }
+    .dict-card.is-fix .copy-button {
+      background: #34d399;
+      border-color: #34d399;
+      color: #022c22;
+    }
+    .copy-button[data-copied] {
+      background: #4ade80;
+      border-color: #4ade80;
+      color: #052e16;
+    }
+    .copy-button[data-failed] {
+      background: #fca5a5;
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+    .tip {
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: #059669;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .copy-button[data-copied] + .tip { opacity: 1; }
+    .copy-button[data-failed] + .tip { opacity: 1; color: #b91c1c; }
+
+    /* Empty State & Cross-Link Footer */
+    .empty-box {
+      background: #ffffff;
+      border: 2px dashed #cbd5e1;
+      border-radius: 1rem;
+      padding: 1.4rem 1rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .empty-box p { margin: 0; font-size: 0.92rem; font-weight: 700; color: var(--muted); }
+
+    .cross-footer {
+      margin-top: 1.5rem;
+      padding: 0.9rem 1rem;
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Native Dialog */
+    dialog:modal {
+      overscroll-behavior: contain;
+      max-inline-size: min(35rem, calc(100% - 1.25rem));
+      max-block-size: calc(100dvh - 1.5rem);
+      inline-size: 100%;
+      margin: auto;
+      padding: 1rem;
+      border: 2px solid #38bdf8;
+      border-radius: 1.15rem;
+      background: #0f172a;
+      color: #f8fafc;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.45);
+      overflow-y: auto;
+    }
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.6);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    dialog[open] { display: flex; flex-direction: column; gap: 0.7rem; }
+    dialog h1 { margin: 0; font-size: 1.04rem; color: #7dd3fc; text-wrap: balance; }
+    .dlg-note { margin: 0; font-size: 0.84rem; line-height: 1.55; color: #e2e8f0; text-wrap: pretty; }
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .editor-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fde047;
+    }
+    .btn-reset {
+      min-block-size: 32px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.74rem;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #e2e8f0;
+    }
+    .recipe-editor {
+      inline-size: 100%;
+      min-block-size: 10.2rem;
+      field-sizing: content;
+      resize: vertical;
+      margin: 0;
+      padding: 0.65rem 0.7rem;
+      border-radius: 0.8rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+    .recipe-editor:focus-visible {
+      outline: 3px solid #38bdf8;
+      outline-offset: 2px;
+    }
+    .howto-box {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 0.8rem;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .howto-box ol { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+    .howto-box li { text-wrap: pretty; }
+    .dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .dlg-copy-row { display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    dialog .tip { color: #86efac; }
+    .btn-close {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #f8fafc;
+    }
+
+    @media (max-width: 400px) {
+      .page-wrap {
+        padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
+      }
+      .hero-head { padding: 0.62rem 0.7rem; }
+      .tab-btn { font-size: 0.78rem; padding: 0.3rem 0.35rem; }
+      .dict-card { padding: 0.68rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mini-stage *, .mini-stage { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="hero-head">
+      <div class="hero-top">
+        <div class="hero-left">
+          <a class="btn" href="../" aria-label="おてほんアプリ広場へもどる">← 広場へ</a>
+          <h1 class="hero-title">📖 AIことば逆引きずかん</h1>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-help" id="openHowtoBtn" command="show-modal" commandfor="howtoDialog">❓ 写し方</button>
+          <button type="button" class="btn btn-sound" id="soundToggleBtn" aria-pressed="true" aria-label="おとのオンオフ">🔊</button>
+        </div>
+      </div>
+      <p class="hero-sub">
+        やりたい動き・直したいことから<strong>調べて → 見て → 読んで → そのまま1行コピー</strong>してAIへ写せる早見ずかん
+      </p>
+    </header>
+
+    <div class="lookup-bar" role="region" aria-label="逆引き検索とカテゴリ切替">
+      <div class="tabs" role="tablist" aria-label="ずかんのしゅるい">
+        <button type="button" class="tab-btn" role="tab" id="tabMove" data-tab="move" aria-selected="true" aria-controls="catalogArea" tabindex="0">✨ こう動かしたい (12)</button>
+        <button type="button" class="tab-btn" role="tab" id="tabFix" data-tab="fix" aria-selected="false" aria-controls="catalogArea" tabindex="-1">🛠️ こう直したい (6)</button>
+      </div>
+      <div class="search-row">
+        <input type="search" class="search-input" id="searchInput" placeholder="🔍 キーワードで探す（例：音、タイマー、大きい、はみ出る…）" aria-label="キーワードで逆引き検索">
+        <button type="button" class="search-clear" id="searchClearBtn" aria-label="検索をクリア" hidden>✕</button>
+      </div>
+    </div>
+
+    <div class="result-strip" id="resultStrip" hidden>
+      <span id="resultCountText"></span>
+      <button type="button" class="btn" id="resetSearchBtn">すべて表示</button>
+    </div>
+
+    <main id="catalogArea" role="tabpanel" aria-labelledby="tabMove"></main>
+
+    <footer class="cross-footer">
+      <span>🧩 さわって遊びながら3行レシピを作りたいときは →</span>
+      <a class="btn" href="../blocks/">3〜5歳向け 絵ブロックメーカー ➔</a>
+    </footer>
+  </div>
+
+  <!-- How-to-Copy Dialog -->
+  <dialog id="howtoDialog" closedby="any" aria-labelledby="howtoTitle">
+    <h1 id="howtoTitle">❓ 調べた1行を、どこに写すの？</h1>
+    <p class="dlg-note">
+      このずかんは「AIにそのまま伝わる日本語」の早見表です。下の3行テンプレートに、ずかんで見つけた1行を貼り付けて使います。
+    </p>
+    <div class="editor-bar">
+      <label for="templatePre" class="editor-label">✏️ この枠の中は自由に書きかえ・貼り付けできます</label>
+      <button type="button" class="btn btn-reset" id="resetTemplateBtn">↺ もとに戻す</button>
+    </div>
+    <textarea id="templatePre" class="recipe-editor" rows="6" spellcheck="false" autofocus>①【好きな主役】が主役の楽しいアプリをHTML1つで作って
+②【「✨ こう動かしたい」から選んだ1行をここに貼る】
+③【「🛠️ こう直したい」から選んだ1行をここに貼る】</textarea>
+    <div class="howto-box">
+      <strong>📱 コピー後のつかい方（スマホ・タブレットOK）</strong>
+      <ol>
+        <li>ずかんの各カードで「📋 この1行をコピー」を押す（または下のテンプレートをコピー）</li>
+        <li><strong>Google Gemini（Canvas をON）</strong> か <strong>Claude</strong> の入力欄に貼り付けて送信</li>
+        <li>もし「はみ出た」「大きすぎた」時は、<strong>🛠️ こう直したい</strong> の1行を追加で送るだけで直ります！</li>
+      </ol>
+    </div>
+    <div class="dialog-actions">
+      <span class="dlg-copy-row">
+        <button
+          type="button"
+          class="btn copy-button"
+          command="--copy"
+          commandfor="templatePre"
+          aria-label="編集した3行レシピをコピーする"
+        >📋 この3行をコピー</button>
+        <span class="tip" role="status"></span>
+      </span>
+      <form method="dialog">
+        <button type="submit" class="btn btn-close">とじる</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const ENTRIES = [
+      // === ✨ こう動かしたい: 音・光・アニメーション (6) ===
+      {
+        id: 'sound_light', tab: 'move', group: 'anim', emoji: '🎹', shortLabel: 'おすと鳴って光る',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：ピアノやボタンを反応よく楽しくしたい時',
+        keywords: '音 おと 光る ひかる ボタン ドレミ ピアノ 反応 押す', tone: 523.25,
+        rubyPhrase: 'ボタンを<ruby>押<rt>お</rt></ruby>すとドレミの<ruby>音<rt>おと</rt></ruby>が<ruby>鳴<rt>な</rt></ruby>って、<ruby>押<rt>お</rt></ruby>したボタンがピカッと<ruby>光<rt>ひか</rt></ruby>るよ',
+        plainPhrase: 'ボタンを押すとドレミの音が鳴って、押したボタンがピカッと光るよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-piano"><div class="m-key m-k1">ド</div><div class="m-key m-k2">ミ</div><div class="m-key m-k3">ソ</div><span class="m-note">🎵</span></div>'
+      },
+      {
+        id: 'sparkle_burst', tab: 'move', group: 'anim', emoji: '✨', shortLabel: 'キラキラ飛び散る',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：タップした所から星やエフェクトを出したい時',
+        keywords: '星 キラキラ 飛び散る エフェクト タップ 宇宙 花火', tone: 880,
+        rubyPhrase: 'タップした<ruby>場所<rt>ばしょ</rt></ruby>から<ruby>星<rt>ほし</rt></ruby>やキラキラが<ruby>四方八方<rt>しほうはっぽう</rt></ruby>に<ruby>飛<rt>と</rt></ruby>び<ruby>散<rt>ち</rt></ruby>るよ',
+        plainPhrase: 'タップした場所から星やキラキラが四方八方に飛び散るよ',
+        stageTheme: 'theme-night',
+        stageHtml: '<div class="m-burst-wrap"><span class="m-center">🚀</span><span class="m-sp m-sp1">✨</span><span class="m-sp m-sp2">⭐</span><span class="m-sp m-sp3">💫</span><span class="m-sp m-sp4">🌟</span></div>'
+      },
+      {
+        id: 'balloon_pop', tab: 'move', group: 'anim', emoji: '🎈', shortLabel: '浮かんで割れる',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：動く的をタップして点数をふやすゲームにしたい時',
+        keywords: 'ふうせん 風船 割れる 点数 スコア 浮かぶ ゲーム 的', tone: 698.46,
+        rubyPhrase: 'ふうせんが<ruby>下<rt>した</rt></ruby>から<ruby>上<rt>うえ</rt></ruby>へ<ruby>浮<rt>う</rt></ruby>かび、タップすると<ruby>割<rt>わ</rt></ruby>れて<ruby>点数<rt>てんすう</rt></ruby>が1<ruby>点<rt>てん</rt></ruby>ふえるよ',
+        plainPhrase: 'ふうせんが下から上へ浮かび、タップすると割れて点数が1点ふえるよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-balloon-row"><span class="m-bal">🎈</span><span>➔</span><span>💥</span><span class="m-score">+1てん</span></div>'
+      },
+      {
+        id: 'dance_groove', tab: 'move', group: 'anim', emoji: '🕺', shortLabel: 'リズムでおどる',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：キャラクターを音楽やリズムで左右に動かしたい時',
+        keywords: 'おどる 踊る ダンス リズム 音楽 キャラ 左右 ステップ', tone: 587.33,
+        rubyPhrase: 'スタートを<ruby>押<rt>お</rt></ruby>すとキャラが<ruby>音楽<rt>おんがく</rt></ruby>に<ruby>合<rt>あ</rt></ruby>わせて<ruby>左右<rt>さゆう</rt></ruby>にステップしておどるよ',
+        plainPhrase: 'スタートを押すとキャラが音楽に合わせて左右にステップしておどるよ',
+        stageTheme: 'theme-disco',
+        stageHtml: '<div class="m-dance">🦖</div><span class="m-note">🎶</span>'
+      },
+      {
+        id: 'color_mix', tab: 'move', group: 'anim', emoji: '🎨', shortLabel: 'まぜて色が変わる',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：2つの色や素材を合わせて別の色に変えたい時',
+        keywords: '色 いろ まぜる 混ぜる 赤 青 紫 絵の具 変わる', tone: 659.25,
+        rubyPhrase: '<ruby>赤<rt>あか</rt></ruby>と<ruby>青<rt>あお</rt></ruby>のボタンを<ruby>押<rt>お</rt></ruby>すと、<ruby>色<rt>いろ</rt></ruby>がまざって<ruby>紫色<rt>むらさきいろ</rt></ruby>に<ruby>変<rt>か</rt></ruby>わるよ',
+        plainPhrase: '赤と青のボタンを押すと、色がまざって紫色に変わるよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-mix"><span>🔴</span><span>+</span><span>🔵</span><span>➔</span><span class="m-mix-res">🟣</span></div>'
+      },
+      {
+        id: 'roulette_spin', tab: 'move', group: 'anim', emoji: '🔄', shortLabel: 'くるくるルーレット',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：今日のラッキーアイテムや抽選をランダムで決めたい時',
+        keywords: 'ルーレット ランダム くじ まわる 回転 抽選 止まる', tone: 783.99,
+        rubyPhrase: '<ruby>回<rt>まわ</rt></ruby>すボタンを<ruby>押<rt>お</rt></ruby>すとルーレットがくるくる<ruby>回<rt>まわ</rt></ruby>って、ランダムで<ruby>止<rt>と</rt></ruby>まるよ',
+        plainPhrase: '回すボタンを押すとルーレットがくるくる回って、ランダムで止まるよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-reel"><div class="m-reel-win"><div class="m-reel-strip"><span>🎁</span><span>⭐</span><span>💎</span><span>🎁</span></div></div><span>➔ 🎯 ピタッ！</span></div>'
+      },
+
+      // === ✨ こう動かしたい: タイマー・ゲーム・しくみ (6) ===
+      {
+        id: 'countdown_bar', tab: 'move', group: 'logic', emoji: '⏱️', shortLabel: 'カウントダウン',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：残り時間が見えるタイマーや応援バーを入れたい時',
+        keywords: 'タイマー カウントダウン 時間 びょう バー 進捗 応援', tone: 523.25,
+        rubyPhrase: 'スタートを<ruby>押<rt>お</rt></ruby>すとカウントダウンが<ruby>進<rt>すす</rt></ruby>み、<ruby>進捗<rt>しんちょく</rt></ruby>バーが<ruby>伸<rt>の</rt></ruby>びて<ruby>応援<rt>おうえん</rt></ruby>するよ',
+        plainPhrase: 'スタートを押すとカウントダウンが進み、進捗バーが伸びて応援するよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-timer"><div class="m-timer-num">⏱️ 00:03 ➔ 00:00</div><div class="m-bar"><div class="m-bar-fill"></div></div></div>'
+      },
+      {
+        id: 'if_weather', tab: 'move', group: 'logic', emoji: '☔', shortLabel: 'もし〜なら切替',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：「もしAならB、ちがうならC」で画面を変えたい時',
+        keywords: 'もし 分岐 条件 天気 雨 晴れ 傘 虹 きりかえ 切替', tone: 659.25,
+        rubyPhrase: 'もし<ruby>雨<rt>あめ</rt></ruby>ボタンを<ruby>押<rt>お</rt></ruby>したら<ruby>傘<rt>かさ</rt></ruby>を<ruby>出<rt>だ</rt></ruby>し、<ruby>晴<rt>は</rt></ruby>れボタンを<ruby>押<rt>お</rt></ruby>したら<ruby>虹<rt>にじ</rt></ruby>を<ruby>出<rt>だ</rt></ruby>すよ',
+        plainPhrase: 'もし雨ボタンを押したら傘を出し、晴れボタンを押したら虹を出すよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-if"><div class="m-if-chip">☔ ➔ ☂️</div><div class="m-if-chip b">☀️ ➔ 🌈</div></div>'
+      },
+      {
+        id: 'memory_pair', tab: 'move', group: 'logic', emoji: '🃏', shortLabel: 'めくってペア',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：神経衰弱みたいに2枚の絵が同じか判定したい時',
+        keywords: 'カード めくる ペア 神経衰弱 同じ あたり 判定', tone: 783.99,
+        rubyPhrase: 'カードを2<ruby>枚<rt>まい</rt></ruby>めくって、<ruby>同<rt>おな</rt></ruby>じ<ruby>絵<rt>え</rt></ruby>なら『あたり！』でそろったままにするよ',
+        plainPhrase: 'カードを2枚めくって、同じ絵なら『あたり！』でそろったままにするよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-pair"><div class="m-card">🦖</div><div class="m-card">🦖</div><span class="ba-pill">✨ あたり！</span></div>'
+      },
+      {
+        id: 'sort_boxes', tab: 'move', group: 'logic', emoji: '📦', shortLabel: '箱に仕分け',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：お片付けやクイズで正解の箱に入れたら加点したい時',
+        keywords: '箱 仕分け 片付け 分別 正解 点数 もう1回 判定', tone: 698.46,
+        rubyPhrase: '<ruby>正<rt>ただ</rt></ruby>しい<ruby>箱<rt>はこ</rt></ruby>に<ruby>入<rt>い</rt></ruby>れたら1<ruby>点<rt>てん</rt></ruby>ふえて、ちがう<ruby>箱<rt>はこ</rt></ruby>なら『もう1<ruby>回<rt>かい</rt></ruby>！』と<ruby>伝<rt>つた</rt></ruby>えるよ',
+        plainPhrase: '正しい箱に入れたら1点ふえて、ちがう箱なら『もう1回！』と伝えるよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-sort"><span class="m-sort-toy">🧸</span><span>➔</span><span>📦</span><span class="m-score">+1てん</span></div>'
+      },
+      {
+        id: 'reward_medal', tab: 'move', group: 'logic', emoji: '🏆', shortLabel: '0秒でごほうび',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：クリアやタイマー終了時にメダルや紙吹雪を出したい時',
+        keywords: 'ごほうび メダル お祝い 紙吹雪 クリア 0秒 ゴール', tone: 1046.5,
+        rubyPhrase: '<ruby>0秒<rt>ぜろびょう</rt></ruby>や<ruby>全問<rt>ぜんもん</rt></ruby>クリアになったら、<ruby>紙吹雪<rt>かみふぶき</rt></ruby>とごほうびメダルでお<ruby>祝<rt>いわ</rt></ruby>いするよ',
+        plainPhrase: '0秒や全問クリアになったら、紙吹雪とごほうびメダルでお祝いするよ',
+        stageTheme: '',
+        stageHtml: '<div class="m-medal-row"><span class="m-medal">🏅</span><span>🎉 クリアお祝い！ ✨</span></div>'
+      },
+      {
+        id: 'fact_popup', tab: 'move', group: 'logic', emoji: '📖', shortLabel: 'さわると豆知識',
+        rolePill: '② 動きに写す', usageNote: '📌 こんな時：図鑑アプリでイラストを押したら説明を出したい時',
+        keywords: '豆知識 説明 図鑑 タップ ポップアップ 名前 カード', tone: 587.33,
+        rubyPhrase: '<ruby>星<rt>ほし</rt></ruby>やキャラをタップすると、<ruby>名前<rt>なまえ</rt></ruby>とひみつの<ruby>豆知識<rt>まめちしき</rt></ruby>カードが<ruby>出<rt>で</rt></ruby>てくるよ',
+        plainPhrase: '星やキャラをタップすると、名前とひみつの豆知識カードが出てくるよ',
+        stageTheme: 'theme-night',
+        stageHtml: '<div class="m-fact"><span style="font-size:2rem;">🪐</span><div class="m-bubble">📖 わっかは氷のつぶだよ！</div></div>'
+      },
+
+      // === 🛠️ こう直したい: AIの「よくある失敗」を1行で直す (6) ===
+      {
+        id: 'rule_size', tab: 'fix', group: 'fix', emoji: '📏', shortLabel: '大きすぎを直す',
+        rolePill: '③ おやくそくに写す', usageNote: '⚠️ よくある失敗：キャラや絵が画面いっぱいに巨大化して見づらい時',
+        keywords: '大きい 大きすぎ でかい サイズ 80px 小さく 巨大 直す', tone: 659.25,
+        rubyPhrase: 'キャラは<ruby>80px<rt>はちじゅうピクセル</rt></ruby><ruby>以内<rt>いない</rt></ruby>におさめて、<ruby>画面<rt>がめん</rt></ruby>いっぱいに<ruby>大<rt>おお</rt></ruby>きくなりすぎないで',
+        plainPhrase: 'キャラは80px以内におさめて、画面いっぱいに大きくなりすぎないで',
+        stageTheme: 'theme-fix',
+        stageHtml: '<div class="ba-wrap"><div class="ba-box bad"><span class="ba-tag">❌ ダメ</span><div class="ba-vis" style="font-size:3.6rem;line-height:0.8;margin-top:0.55rem;">🦖</div></div><span class="ba-arrow">➔</span><div class="ba-box good"><span class="ba-tag">✅ OK</span><div class="ba-vis"><span style="font-size:1.25rem;">🦖</span><span>80px</span></div></div></div>'
+      },
+      {
+        id: 'rule_frame', tab: 'fix', group: 'fix', emoji: '🖼️', shortLabel: 'はみ出しを直す',
+        rolePill: '③ おやくそくに写す', usageNote: '⚠️ よくある失敗：スマホで縦長になりすぎてスクロールが必要になった時',
+        keywords: 'はみ出る はみ出し スクロール 1画面 枠 収める 切れる 直す', tone: 659.25,
+        rubyPhrase: 'スクロールなしで、ボタンも<ruby>文字<rt>もじ</rt></ruby>も<ruby>1画面<rt>いちがめん</rt></ruby>の<ruby>枠<rt>わく</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に<ruby>全部<rt>ぜんぶ</rt></ruby>おさめて',
+        plainPhrase: 'スクロールなしで、ボタンも文字も1画面の枠の中に全部おさめて',
+        stageTheme: 'theme-fix',
+        stageHtml: '<div class="ba-wrap"><div class="ba-box bad"><span class="ba-tag">❌ ダメ</span><div class="ba-vis" style="transform:translateY(14px);">🦖 ⏱️ ⬇️はみ出る</div></div><span class="ba-arrow">➔</span><div class="ba-box good"><span class="ba-tag">✅ OK</span><div class="ba-vis">🦖 ⏱️ ▶ 1画面</div></div></div>'
+      },
+      {
+        id: 'rule_limit', tab: 'fix', group: 'fix', emoji: '🛑', shortLabel: '増えすぎを直す',
+        rolePill: '③ おやくそくに写す', usageNote: '⚠️ よくある失敗：星や敵が無限に増えて重くなったり止まらなくなった時',
+        keywords: '増える 増えすぎ 多い 重い 止める 最大 5個 ストップ', tone: 659.25,
+        rubyPhrase: '<ruby>画面<rt>がめん</rt></ruby>に<ruby>出<rt>で</rt></ruby>る<ruby>数<rt>かず</rt></ruby>は<ruby>最大<rt>さいだい</rt></ruby>5<ruby>個<rt>こ</rt></ruby>までにして、いつでも<ruby>止<rt>と</rt></ruby>まるボタンをつけて',
+        plainPhrase: '画面に出る数は最大5個までにして、いつでも止まるボタンをつけて',
+        stageTheme: 'theme-fix',
+        stageHtml: '<div class="ba-wrap"><div class="ba-box bad"><span class="ba-tag">❌ ダメ</span><div class="ba-vis" style="font-size:0.7rem;">🌟🌟🌟🌟🌟🌟🌟</div></div><span class="ba-arrow">➔</span><div class="ba-box good"><span class="ba-tag">✅ OK</span><div class="ba-vis">🌟×5 <span class="ba-pill">■止める</span></div></div></div>'
+      },
+      {
+        id: 'rule_replay', tab: 'fix', group: 'fix', emoji: '🔁', shortLabel: 'もう1回ボタン',
+        rolePill: '③ おやくそくに写す', usageNote: '⚠️ よくある失敗：ゲーム終了後にリロードしないと遊べなくなった時',
+        keywords: 'もう1回 リプレイ リセット やり直し 終わったら ボタン', tone: 783.99,
+        rubyPhrase: '<ruby>終<rt>お</rt></ruby>わったら<ruby>必<rt>かなら</rt></ruby>ず『もう<ruby>1回<rt>いっかい</rt></ruby>あそぶ』ボタンを<ruby>出<rt>だ</rt></ruby>して、すぐやり<ruby>直<rt>なお</rt></ruby>せるようにして',
+        plainPhrase: '終わったら必ず『もう1回あそぶ』ボタンを出して、すぐやり直せるようにして',
+        stageTheme: 'theme-fix',
+        stageHtml: '<div class="ba-wrap"><div class="ba-box bad"><span class="ba-tag">❌ ダメ</span><div class="ba-vis">終了…(押せない)</div></div><span class="ba-arrow">➔</span><div class="ba-box good"><span class="ba-tag">✅ OK</span><div class="ba-vis">🎉 <span class="ba-pill">🔁 もう1回</span></div></div></div>'
+      },
+      {
+        id: 'rule_no_clip', tab: 'fix', group: 'fix', emoji: '🎯', shortLabel: '正解が隠れるのを直す',
+        rolePill: '③ おやくそくに写す', usageNote: '⚠️ よくある失敗：クイズの選択肢が端で切れて答えが見えない時',
+        keywords: '隠れる 正解 見えない 切れる はみ出る クイズ 選択肢', tone: 659.25,
+        rubyPhrase: '<ruby>選択肢<rt>せんたくし</rt></ruby>のふうせんは<ruby>全部<rt>ぜんぶ</rt></ruby>が<ruby>枠<rt>わく</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に<ruby>収<rt>おさ</rt></ruby>まる<ruby>位置<rt>いち</rt></ruby>に<ruby>出<rt>だ</rt></ruby>して、<ruby>正解<rt>せいかい</rt></ruby>が<ruby>隠<rt>かく</rt></ruby>れないで',
+        plainPhrase: '選択肢のふうせんは全部が枠の中に収まる位置に出して、正解が隠れないで',
+        stageTheme: 'theme-fix',
+        stageHtml: '<div class="ba-wrap"><div class="ba-box bad"><span class="ba-tag">❌ ダメ</span><div class="ba-vis">70 73 <span style="opacity:0.35;margin-right:-14px;">72</span></div></div><span class="ba-arrow">➔</span><div class="ba-box good"><span class="ba-tag">✅ OK</span><div class="ba-vis">70 <b>72</b> 73</div></div></div>'
+      },
+      {
+        id: 'rule_kind_ui', tab: 'fix', group: 'fix', emoji: '🤝', shortLabel: '押しにくさを直す',
+        rolePill: '③ おやくそくに写す', usageNote: '⚠️ よくある失敗：文字が豆粒みたいに小さくボタンが押しづらい時',
+        keywords: '小さい 押しにくい ボタン 文字 見づらい スマホ タップ', tone: 587.33,
+        rubyPhrase: '<ruby>文字<rt>もじ</rt></ruby>は<ruby>大<rt>おお</rt></ruby>きくボタンは<ruby>押<rt>お</rt></ruby>しやすくして、<ruby>押<rt>お</rt></ruby>したら<ruby>音<rt>おと</rt></ruby>や<ruby>色<rt>いろ</rt></ruby>で<ruby>反応<rt>はんのう</rt></ruby>を<ruby>返<rt>かえ</rt></ruby>して',
+        plainPhrase: '文字は大きくボタンは押しやすくして、押したら音や色で反応を返して',
+        stageTheme: 'theme-fix',
+        stageHtml: '<div class="ba-wrap"><div class="ba-box bad"><span class="ba-tag">❌ ダメ</span><div class="ba-vis"><span class="ba-pill bad-btn">おす</span></div></div><span class="ba-arrow">➔</span><div class="ba-box good"><span class="ba-tag">✅ OK</span><div class="ba-vis"><span class="ba-pill">▶ おす！</span></div></div></div>'
+      }
+    ];
+
+    const state = {
+      activeTab: 'move',
+      query: '',
+      soundOn: true
+    };
+
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const searchInput = document.getElementById('searchInput');
+    const searchClearBtn = document.getElementById('searchClearBtn');
+    const resultStrip = document.getElementById('resultStrip');
+    const resultCountText = document.getElementById('resultCountText');
+    const resetSearchBtn = document.getElementById('resetSearchBtn');
+    const catalogArea = document.getElementById('catalogArea');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+
+    function playTone(freq, durSec = 0.14, volume = 0.08) {
+      if (!state.soundOn) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = playTone.ctx || (playTone.ctx = new Ctx());
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(volume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durSec);
+      } catch {}
+    }
+
+    function createCardElement(entry) {
+      const card = document.createElement('article');
+      card.className = 'dict-card ' + (entry.tab === 'fix' ? 'is-fix' : 'is-move');
+
+      const phraseId = 'phrase-' + entry.id;
+      const isFix = entry.tab === 'fix';
+
+      card.innerHTML =
+        '<div class="card-head">' +
+          '<h3 class="card-title">' + entry.emoji + ' ' + entry.shortLabel + '</h3>' +
+          '<span class="role-pill' + (isFix ? ' is-fix' : '') + '">' + entry.rolePill + '</span>' +
+        '</div>' +
+        '<button type="button" class="mini-stage ' + entry.stageTheme + '" aria-label="' + entry.shortLabel + 'の見本を再生">' +
+          '<span class="stage-hint">👆 タップで再生</span>' +
+          entry.stageHtml +
+        '</button>' +
+        '<p class="usage-note">' + entry.usageNote + '</p>' +
+        '<div class="phrase-box">' +
+          '<p class="phrase-ruby" id="' + phraseId + '"></p>' +
+        '</div>' +
+        '<div class="card-footer">' +
+          '<button type="button" class="btn copy-button" command="--copy" commandfor="' + phraseId + '" aria-label="' + entry.shortLabel + 'のことばをコピー">📋 この1行をコピー</button>' +
+          '<span class="tip" role="status"></span>' +
+        '</div>';
+
+      const phraseEl = card.querySelector('#' + phraseId);
+      phraseEl.innerHTML = entry.rubyPhrase;
+      phraseEl.dataset.plain = entry.plainPhrase;
+
+      const stageBtn = card.querySelector('.mini-stage');
+      stageBtn.addEventListener('click', () => {
+        stageBtn.classList.remove('replaying');
+        void stageBtn.offsetWidth;
+        stageBtn.classList.add('replaying');
+        playTone(entry.tone || 587.33);
+      });
+
+      return card;
+    }
+
+    function renderGroup(titleText, isFix, items) {
+      const sec = document.createElement('section');
+      sec.className = 'group-section';
+
+      const h2 = document.createElement('h2');
+      h2.className = 'group-title' + (isFix ? ' is-fix' : '');
+      h2.textContent = titleText;
+      sec.appendChild(h2);
+
+      const grid = document.createElement('div');
+      grid.className = 'cards-grid';
+      items.forEach((item) => grid.appendChild(createCardElement(item)));
+      sec.appendChild(grid);
+      return sec;
+    }
+
+    function renderCatalog() {
+      const q = state.query.trim().toLowerCase();
+      searchClearBtn.hidden = q.length === 0;
+
+      tabBtns.forEach((btn) => {
+        const isCur = btn.dataset.tab === state.activeTab;
+        btn.setAttribute('aria-selected', String(isCur));
+        btn.setAttribute('tabindex', isCur ? '0' : '-1');
+        if (isCur) catalogArea.setAttribute('aria-labelledby', btn.id);
+      });
+
+      catalogArea.innerHTML = '';
+
+      if (q.length > 0) {
+        const terms = q.split(/\s+/).filter(Boolean);
+        const matches = ENTRIES.filter((e) => {
+          const hay = (e.shortLabel + ' ' + e.plainPhrase + ' ' + e.usageNote + ' ' + e.keywords).toLowerCase();
+          return terms.every((t) => hay.includes(t));
+        });
+
+        resultStrip.hidden = false;
+        resultCountText.textContent = '「' + state.query.trim() + '」の検索結果：' + matches.length + '件（全体から検索）';
+
+        if (matches.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-box';
+          empty.innerHTML = '<p>見つかりませんでした。別のことば（「音」「タイマー」「大きい」「はみ出る」など）で試してね！</p>';
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'btn';
+          resetBtn.textContent = 'すべて表示にもどす';
+          resetBtn.addEventListener('click', clearSearch);
+          empty.appendChild(resetBtn);
+          catalogArea.appendChild(empty);
+          return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'cards-grid';
+        matches.forEach((item) => grid.appendChild(createCardElement(item)));
+        catalogArea.appendChild(grid);
+        return;
+      }
+
+      resultStrip.hidden = true;
+
+      if (state.activeTab === 'move') {
+        const animItems = ENTRIES.filter((e) => e.tab === 'move' && e.group === 'anim');
+        const logicItems = ENTRIES.filter((e) => e.tab === 'move' && e.group === 'logic');
+        catalogArea.appendChild(renderGroup('👆 音・光・アニメーション（' + animItems.length + '）', false, animItems));
+        catalogArea.appendChild(renderGroup('⏰ タイマー・ゲーム・しくみ（' + logicItems.length + '）', false, logicItems));
+      } else {
+        const fixItems = ENTRIES.filter((e) => e.tab === 'fix');
+        catalogArea.appendChild(renderGroup('🛠️ AIの「よくある失敗」を1行で直す（' + fixItems.length + '）', true, fixItems));
+      }
+    }
+
+    function clearSearch() {
+      state.query = '';
+      searchInput.value = '';
+      renderCatalog();
+    }
+
+    function switchTab(nextTab) {
+      state.activeTab = nextTab;
+      clearSearch();
+    }
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % tabBtns.length : (idx - 1 + tabBtns.length) % tabBtns.length;
+          switchTab(tabBtns[nextIdx].dataset.tab);
+          tabBtns[nextIdx].focus();
+        }
+      });
+    });
+
+    searchInput.addEventListener('input', () => {
+      state.query = searchInput.value;
+      renderCatalog();
+    });
+    searchClearBtn.addEventListener('click', () => {
+      clearSearch();
+      searchInput.focus();
+    });
+    resetSearchBtn.addEventListener('click', clearSearch);
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      soundToggleBtn.setAttribute('aria-pressed', String(state.soundOn));
+      soundToggleBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    });
+
+    // Native <dialog> + Copy Button fallbacks (Modern Web Guidance)
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      document.addEventListener('click', (e) => {
+        const opener = e.target.closest('button[command="show-modal"]');
+        if (!opener) return;
+        document.getElementById(opener.getAttribute('commandfor'))?.showModal?.();
+      });
+    }
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+        let pressedOut = false;
+        dlg.addEventListener('pointerdown', (e) => { pressedOut = outside(e, dlg); });
+        dlg.addEventListener('pointerup', (e) => { if (pressedOut && outside(e, dlg)) dlg.close(); });
+      }
+    }
+
+    const copyTimers = new WeakMap();
+    let lastCopyMessage = '';
+    function reportCopy(button, ok) {
+      const tip = button.nextElementSibling;
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      let message = ok ? 'コピーしました！' : 'コピーできませんでした';
+      if (message === lastCopyMessage) message += '\u00A0';
+      lastCopyMessage = message;
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => { tip.textContent = message; });
+      copyTimers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        tip.textContent = '';
+      }, 2200));
+    }
+    function legacyCopy(text) {
+      const prev = document.activeElement;
+      const ta = Object.assign(document.createElement('textarea'), { value: text });
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      try { return document.execCommand('copy'); }
+      finally { ta.remove(); prev?.focus({ preventScroll: true }); }
+    }
+    const DEFAULT_TEMPLATE =
+      '①【好きな主役】が主役の楽しいアプリをHTML1つで作って\n' +
+      '②【「✨ こう動かしたい」から選んだ1行をここに貼る】\n' +
+      '③【「🛠️ こう直したい」から選んだ1行をここに貼る】';
+    const templatePre = document.getElementById('templatePre');
+    const resetTemplateBtn = document.getElementById('resetTemplateBtn');
+    if (templatePre && resetTemplateBtn) {
+      resetTemplateBtn.addEventListener('click', () => {
+        templatePre.value = DEFAULT_TEMPLATE;
+        templatePre.focus();
+      });
+    }
+
+    async function copyTargetText(button, target) {
+      const raw = 'value' in target ? target.value : (target.dataset?.plain || target.innerText || '');
+      const text = raw.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(button, true);
+      } catch {
+        if (legacyCopy(text)) reportCopy(button, true);
+        else reportCopy(button, false);
+      }
+    }
+    document.addEventListener('command', (event) => {
+      if (event.command === '--copy') copyTargetText(event.source, event.target);
+    }, true);
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copyTargetText(button, target);
+      });
+    }
+
+    renderCatalog();
+  </script>
+</body>
+</html>

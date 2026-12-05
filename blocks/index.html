@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>もじがいらない！絵ブロック3行メーカー｜HMC おてほんアプリ広場</title>
+  <style>
+    :root {
+      --bg: #fff9fc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --pink: #db2777;
+      --blue: #2563eb;
+      --yellow: #b45309;
+      --target-size: 36px;
+    }
+    @media (pointer: coarse) {
+      :root { --target-size: 44px; }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      block-size: 100%;
+      font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", system-ui, sans-serif;
+      background: linear-gradient(165deg, #fff1f2 0%, #eff6ff 55%, #fefce8 100%);
+      color: var(--ink);
+      overflow-wrap: break-word;
+    }
+    :where(a, code) { overflow-wrap: anywhere; }
+
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      block-size: 100dvh;
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      padding:
+        max(0.42rem, env(safe-area-inset-top, 0px))
+        max(0.58rem, env(safe-area-inset-right, 0px))
+        max(0.48rem, env(safe-area-inset-bottom, 0px))
+        max(0.58rem, env(safe-area-inset-left, 0px));
+      gap: 0.42rem;
+    }
+    .app-shell > * { min-inline-size: 0; }
+
+    /* Row 1: Compact 1-Line Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 0.9rem;
+      padding: 0.28rem 0.42rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-inline-size: 0;
+    }
+    .top-left h1 {
+      margin: 0;
+      font-size: clamp(0.95rem, 0.85rem + 0.45vw, 1.18rem);
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+      flex-shrink: 0;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 0.3rem 0.6rem;
+      border-radius: 0.7rem;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn[hidden] { display: none; }
+    .btn:focus-visible, .slot-pill:focus-visible, .tab-btn:focus-visible, .tile-btn:focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+    .btn-recipe {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* Row 2: Live Visual Stage */
+    .stage-panel {
+      min-block-size: 0;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px solid #38bdf8;
+      border-radius: 1.1rem;
+      padding: 0.45rem 0.55rem;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 0.38rem;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.1);
+    }
+    .stage-panel > * { min-inline-size: 0; }
+
+    .slot-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0.2rem;
+    }
+    .slot-pill {
+      min-block-size: 30px;
+      min-inline-size: 0;
+      padding: 0.18rem 0.32rem;
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .slot-pill.s1 { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+    .slot-pill.s2 { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+    .slot-pill.s3 { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .slot-arrow {
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #94a3b8;
+      user-select: none;
+    }
+
+    /* Interactive Stage Canvas + Safe Frame */
+    .stage-canvas {
+      min-block-size: 0;
+      border-radius: 0.95rem;
+      background: linear-gradient(155deg, #e0f2fe 0%, #fef9c3 62%, #fce7f3 100%);
+      border: 2px solid #bae6fd;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.42rem 0.55rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    .stage-canvas.theme-disco {
+      background: radial-gradient(circle at 50% 45%, #fef08a 0%, #c084fc 48%, #1e1b4b 100%);
+    }
+    .stage-canvas.theme-night {
+      background: radial-gradient(circle at 50% 45%, #312e81 0%, #0f172a 100%);
+    }
+    .stage-canvas.theme-rain {
+      background: linear-gradient(180deg, #94a3b8 0%, #cbd5e1 55%, #e2e8f0 100%);
+    }
+    .stage-canvas.theme-rainbow {
+      background: linear-gradient(150deg, #fef9c3 0%, #bae6fd 50%, #fbcfe8 100%);
+    }
+
+    /* Inner safe-frame indicator controlled by rule 'frame' */
+    .safe-frame {
+      position: absolute;
+      inset: 6px;
+      border-radius: 0.7rem;
+      border: 2.5px dashed rgba(16, 185, 129, 0.75);
+      pointer-events: none;
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+      z-index: 1;
+    }
+    .stage-canvas.no-frame .safe-frame {
+      border-color: rgba(239, 68, 68, 0.85);
+      border-style: dotted;
+    }
+    .frame-badge {
+      position: absolute;
+      inset-block-start: 8px;
+      inset-inline-start: 10px;
+      z-index: 4;
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(220, 252, 231, 0.92);
+      color: #166534;
+      pointer-events: none;
+    }
+    .stage-canvas.no-frame .frame-badge {
+      background: rgba(254, 226, 226, 0.95);
+      color: #991b1b;
+    }
+    .sound-badge {
+      position: absolute;
+      inset-block-start: 8px;
+      inset-inline-end: 10px;
+      z-index: 4;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #0369a1;
+      pointer-events: none;
+    }
+    .sound-badge.loud {
+      background: #fee2e2;
+      color: #b91c1c;
+      animation: badgeShake 0.18s infinite alternate;
+    }
+
+    /* Turn queue bar controlled by rule 'turn' */
+    .turn-bar {
+      position: relative;
+      z-index: 4;
+      margin-top: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+    .turn-bar[hidden] { display: none; }
+    .turn-item {
+      padding: 0.08rem 0.35rem;
+      border-radius: 999px;
+      opacity: 0.55;
+    }
+    .turn-item.current {
+      background: #fef08a;
+      color: #854d0e;
+      opacity: 1;
+      box-shadow: 0 1px 4px rgba(202, 138, 4, 0.25);
+    }
+
+    /* Center Actor Area */
+    .stage-center {
+      flex: 1;
+      min-block-size: 0;
+      inline-size: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 3;
+    }
+    .actor-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: transform 0.35s ease;
+    }
+    .actor-wrap.escape-frame {
+      transform: translate(42%, -18%) rotate(16deg);
+    }
+    .umbrella-hat {
+      position: absolute;
+      inset-block-start: -1.65rem;
+      inset-inline-start: 50%;
+      transform: translateX(-50%) scale(0);
+      font-size: clamp(2rem, 5dvh, 2.8rem);
+      line-height: 1;
+      opacity: 0;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .umbrella-hat.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    .stage-actor {
+      font-size: clamp(2.8rem, 7.2dvh, 4.3rem);
+      line-height: 1;
+      transition: font-size 0.22s ease, transform 0.22s ease;
+      user-select: none;
+      display: inline-block;
+    }
+    .stage-actor.oversize {
+      font-size: clamp(5.2rem, 14dvh, 7.6rem);
+    }
+    .friend-actor {
+      font-size: clamp(2.3rem, 5.8dvh, 3.5rem);
+      line-height: 1;
+      transition: transform 0.25s ease;
+    }
+    .friend-actor[hidden] { display: none; }
+
+    /* Distinct Action Keyframes */
+    .stage-actor.anim-note { animation: noteBounce 0.34s ease infinite alternate; }
+    .stage-actor.anim-dance { animation: danceGroove 0.42s ease-in-out infinite alternate; }
+    .stage-actor.anim-hop { animation: hopJoy 0.4s ease infinite alternate; }
+    .stage-actor.anim-spin { animation: spinChaos 0.42s linear infinite; }
+
+    @keyframes noteBounce {
+      from { transform: translateY(0) scale(1.06, 0.94); }
+      to { transform: translateY(-10px) scale(0.95, 1.08); }
+    }
+    @keyframes danceGroove {
+      0% { transform: translateX(-16px) rotate(-14deg) scale(1.05); }
+      50% { transform: translateY(-10px) rotate(0deg) scale(1.1); }
+      100% { transform: translateX(16px) rotate(14deg) scale(1.05); }
+    }
+    @keyframes hopJoy {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-12px) scale(1.1); }
+    }
+    @keyframes spinChaos {
+      0% { transform: rotate(0deg) translate(0, 0) scale(1.15); }
+      50% { transform: rotate(180deg) translate(16px, -10px) scale(1.3); }
+      100% { transform: rotate(360deg) translate(0, 0) scale(1.15); }
+    }
+    @keyframes badgeShake {
+      from { transform: translateX(-2px); }
+      to { transform: translateX(2px); }
+    }
+
+    /* Countdown / Progress Widget inside stage */
+    .timer-hud {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #f59e0b;
+      border-radius: 999px;
+      padding: 0.16rem 0.6rem;
+      margin-top: 0.25rem;
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: #b45309;
+    }
+    .timer-hud[hidden] { display: none; }
+    .timer-track {
+      inline-size: 5.5rem;
+      block-size: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .timer-fill {
+      block-size: 100%;
+      inline-size: 0%;
+      background: linear-gradient(90deg, #38bdf8, #f472b6, #facc15);
+      transition: inline-size 0.25s ease;
+    }
+
+    /* Particle Layer */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .particle {
+      position: absolute;
+      font-size: 1.35rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .particle.rise {
+      animation: pRise 1.15s ease-out forwards;
+    }
+    .particle.rain {
+      animation: pRain 0.9s linear forwards;
+    }
+    .particle.burst {
+      animation: pBurst 1s ease-out forwards;
+    }
+    @keyframes pRise {
+      0% { opacity: 0; transform: translateY(10px) scale(0.7); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-85px) scale(1.25); }
+    }
+    @keyframes pRain {
+      0% { opacity: 0; transform: translateY(-15px); }
+      15% { opacity: 0.95; }
+      100% { opacity: 1; transform: translateY(155px); }
+    }
+    @keyframes pBurst {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(var(--dx, 40px), var(--dy, -40px)) scale(1.35); }
+    }
+
+    .stage-msg {
+      position: relative;
+      z-index: 4;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 0.7rem;
+      padding: 0.25rem 0.65rem;
+      font-size: clamp(0.76rem, 0.72rem + 0.22vw, 0.9rem);
+      font-weight: 800;
+      color: #0f172a;
+      max-inline-size: 100%;
+      line-height: 1.32;
+      text-wrap: pretty;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .play-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.36rem;
+    }
+    .btn-play {
+      flex: 1 1 auto;
+      max-inline-size: 13.5rem;
+      min-block-size: 44px;
+      border-radius: 999px;
+      border-color: transparent;
+      background: linear-gradient(90deg, #ec4899, #2563eb);
+      color: #ffffff;
+      font-size: 0.94rem;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+    }
+    .btn-stop {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+    .btn-replay {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .btn-chaos {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      color: #92400e;
+      font-size: 0.78rem;
+    }
+    .btn-chaos[aria-pressed="true"] {
+      background: #fef3c7;
+      border-color: #d97706;
+    }
+
+    /* Row 3: 3-Tab Picker Dock */
+    .picker-dock {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #cbd5e1;
+      border-radius: 1.1rem;
+      padding: 0.42rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.36rem;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .picker-dock[data-tab="hero"] { border-color: #f472b6; background: #fffafd; }
+    .picker-dock[data-tab="action"] { border-color: #60a5fa; background: #f8fbff; }
+    .picker-dock[data-tab="rule"] { border-color: #facc15; background: #fefef6; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.32rem;
+    }
+    .tab-btn {
+      min-block-size: 38px;
+      min-inline-size: 0;
+      padding: 0.22rem 0.3rem;
+      border-radius: 0.72rem;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-btn[data-kind="hero"][aria-selected="true"] { background: #db2777; border-color: #db2777; color: #ffffff; }
+    .tab-btn[data-kind="action"][aria-selected="true"] { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .tab-btn[data-kind="rule"][aria-selected="true"] { background: #ca8a04; border-color: #ca8a04; color: #ffffff; }
+
+    .block-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.36rem;
+    }
+    .tile-btn {
+      position: relative;
+      min-block-size: 68px;
+      min-inline-size: var(--target-size);
+      padding: 0.3rem 0.22rem;
+      border-radius: 0.82rem;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.16rem;
+      text-align: center;
+      transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    @media (max-block-size: 720px) {
+      .tile-btn { min-block-size: 56px; padding: 0.22rem 0.18rem; }
+      .stage-panel { padding: 0.36rem 0.46rem; gap: 0.28rem; }
+      .picker-dock { padding: 0.35rem; gap: 0.28rem; }
+    }
+    .tile-emoji { font-size: 1.5rem; line-height: 1.05; }
+    .tile-btn.action-tile .tile-emoji { font-size: 1.22rem; }
+    .tile-label { font-size: 0.72rem; font-weight: 800; line-height: 1.2; max-inline-size: 100%; }
+    .tile-check {
+      position: absolute;
+      inset-block-start: 3px;
+      inset-inline-end: 5px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #a16207;
+      opacity: 0;
+    }
+    .picker-dock[data-tab="hero"] .tile-btn[aria-pressed="true"] {
+      background: #fdf2f8; border-color: #db2777; box-shadow: 0 3px 10px rgba(219, 39, 119, 0.2);
+    }
+    .picker-dock[data-tab="action"] .tile-btn[aria-pressed="true"] {
+      background: #dbeafe; border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2);
+    }
+    .picker-dock[data-tab="rule"] .tile-btn[aria-pressed="true"] {
+      background: #fef9c3; border-color: #ca8a04; box-shadow: 0 3px 10px rgba(202, 138, 4, 0.2);
+    }
+    .picker-dock[data-tab="rule"] .tile-btn[aria-pressed="true"] .tile-check { opacity: 1; }
+
+    /* Native Parent Recipe Dialog */
+    dialog:modal {
+      overscroll-behavior: contain;
+      max-inline-size: min(34rem, calc(100% - 1.5rem));
+      inline-size: 100%;
+      margin: auto;
+      padding: 1.1rem;
+      border: 2px solid #38bdf8;
+      border-radius: 1.15rem;
+      background: #0f172a;
+      color: #f8fafc;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.45);
+    }
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.58);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    dialog[open] { display: flex; flex-direction: column; gap: 0.72rem; }
+    dialog h1 { margin: 0; font-size: 1.05rem; color: #7dd3fc; text-wrap: balance; }
+    .dialog-desc { margin: 0; font-size: 0.85rem; color: #cbd5e1; line-height: 1.55; text-wrap: pretty; }
+    .recipe-pre {
+      margin: 0; padding: 0.8rem; border-radius: 0.8rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.83rem; line-height: 1.6;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+    .copy { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .copy-button { background: #38bdf8; border-color: #38bdf8; color: #082f49; }
+    .copy-button[data-copied] { background: #4ade80; border-color: #4ade80; color: #052e16; }
+    .copy-button[data-failed] { background: #fca5a5; border-color: #fca5a5; color: #7f1d1d; }
+    .tip { font-size: 0.83rem; font-weight: 800; color: #86efac; opacity: 0; transition: opacity 0.2s ease; }
+    .copy-button[data-copied] + .tip, .copy-button[data-failed] + .tip { opacity: 1; }
+    .copy-button[data-failed] + .tip { color: #fca5a5; }
+    .btn-close { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); color: #f8fafc; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage-actor, .sound-badge.loud, .particle { animation: none !important; transition: none !important; }
+      .tile-btn, .umbrella-hat, .actor-wrap { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a class="btn" href="../" aria-label="おてほん広場トップへもどる">←</a>
+        <h1>🧩 絵ブロック3行</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn" id="soundToggleBtn" aria-pressed="true" aria-label="おとのオンとオフを切り替える">🔊</button>
+        <button type="button" class="btn btn-recipe" id="openRecipeBtn" command="show-modal" commandfor="recipeDialog">📋 レシピ</button>
+      </div>
+    </header>
+
+    <main class="stage-panel" aria-label="あそびのステージ">
+      <div class="slot-strip" aria-label="いまえらんでいる3行">
+        <button type="button" class="slot-pill s1" id="slotHero" data-jump="hero"></button>
+        <span class="slot-arrow" aria-hidden="true">➔</span>
+        <button type="button" class="slot-pill s2" id="slotAction" data-jump="action"></button>
+        <span class="slot-arrow" aria-hidden="true">➔</span>
+        <button type="button" class="slot-pill s3" id="slotRule" data-jump="rule"></button>
+      </div>
+
+      <div class="stage-canvas" id="stageCanvas" title="タップしてうごかす">
+        <div class="safe-frame" aria-hidden="true"></div>
+        <div class="frame-badge" id="frameBadge">🖼️ わくのなかOK</div>
+        <div class="sound-badge" id="soundBadge">🔈 やさしいおと</div>
+        <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+        <div class="turn-bar" id="turnBar" hidden></div>
+
+        <div class="stage-center">
+          <div class="actor-wrap" id="actorWrap">
+            <div class="umbrella-hat" id="umbrellaHat" aria-hidden="true">☂️</div>
+            <div class="stage-actor" id="stageActor">🦖</div>
+            <div class="friend-actor" id="friendActor" hidden aria-hidden="true">😢</div>
+          </div>
+          <div class="timer-hud" id="timerHud" hidden>
+            <span id="timerText">⏱️ 3</span>
+            <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+          </div>
+        </div>
+
+        <div class="stage-msg" id="stageMsg">「▶ うごかす！」を おしてね！</div>
+      </div>
+
+      <div class="play-bar">
+        <button type="button" class="btn btn-play" id="playBtn">▶ うごかす！</button>
+        <button type="button" class="btn btn-stop" id="stopBtn" hidden>🛑 とめる</button>
+        <button type="button" class="btn btn-replay" id="replayBtn" hidden>🔁 もう1かい</button>
+        <button type="button" class="btn btn-chaos" id="chaosBtn" aria-pressed="false">💥 ルールOFF</button>
+      </div>
+    </main>
+
+    <section class="picker-dock" id="pickerDock" data-tab="hero" aria-label="絵ブロックをえらぶ">
+      <div class="tabs" role="tablist" aria-label="ブロックのしゅるい">
+        <button type="button" class="tab-btn" role="tab" id="tabHero" data-kind="hero" aria-selected="true" aria-controls="blocksPanel" tabindex="0">① だれ？</button>
+        <button type="button" class="tab-btn" role="tab" id="tabAction" data-kind="action" aria-selected="false" aria-controls="blocksPanel" tabindex="-1">② うごき</button>
+        <button type="button" class="tab-btn" role="tab" id="tabRule" data-kind="rule" aria-selected="false" aria-controls="blocksPanel" tabindex="-1">③ ルール</button>
+      </div>
+      <div class="block-grid" role="tabpanel" id="blocksPanel" aria-labelledby="tabHero"></div>
+    </section>
+  </div>
+
+  <dialog id="recipeDialog" closedby="any" aria-labelledby="recipeDialogTitle">
+    <h1 id="recipeDialogTitle">📋 おうちのひと用：AIに送る3行レシピ</h1>
+    <p class="dialog-desc">
+      お子さんが選んだ絵ブロックがそのまま3行レシピになっています。コピーして
+      <strong>Google Gemini（Canvas ON）</strong> や <strong>Claude</strong> に送ってみてください。
+    </p>
+    <pre class="recipe-pre"><code id="generatedRecipe"></code></pre>
+    <div class="dialog-actions">
+      <span class="copy">
+        <button
+          type="button"
+          class="btn copy-button"
+          id="copyRecipeBtn"
+          command="--copy"
+          commandfor="generatedRecipe"
+          aria-label="生成された3行レシピをコピーする"
+        >📋 コピーする</button>
+        <span class="tip" role="status"></span>
+      </span>
+      <form method="dialog">
+        <button type="submit" class="btn btn-close" autofocus>とじる</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const HEROES = [
+      { id: 'dino', emoji: '🦖', label: 'きょうりゅう', promptName: 'かわいい恐竜' },
+      { id: 'fire', emoji: '🚒', label: 'しょうぼうしゃ', promptName: 'かっこいい消防車' },
+      { id: 'cat', emoji: '🐱', label: 'ねこ', promptName: 'かわいいネコ' },
+      { id: 'rocket', emoji: '🚀', label: 'うちゅうせん', promptName: 'ピカピカの宇宙船' },
+      { id: 'ninja', emoji: '🥷', label: 'にんじゃ', promptName: '元気な忍者' },
+      { id: 'robo', emoji: '🤖', label: 'ちびロボ', promptName: 'やさしいちびロボ' }
+    ];
+
+    const ACTIONS = [
+      {
+        id: 'sound', emoji: '👆➔🎵', label: 'おしたら おと',
+        promptLine: '② ボタンやキャラをタップすると、楽しい音符が飛び出して音楽が鳴るよ'
+      },
+      {
+        id: 'dance', emoji: '👆➔🕺', label: 'おしたら おどる',
+        promptLine: '② スタートを押すと、ディスコライトの中でキャラが左右に楽しく踊るよ'
+      },
+      {
+        id: 'medal', emoji: '⏰➔🏅', label: '0で ごほうび',
+        promptLine: '② 3秒カウントダウンが進み、0秒になったら紙吹雪とごほうびメダルが出るよ'
+      },
+      {
+        id: 'sparkle', emoji: '👆➔✨', label: 'キラキラ',
+        promptLine: '② 画面をタップするたびに、夜空に星の花火がキラキラ広がるよ'
+      },
+      {
+        id: 'rain', emoji: '☔➔☂️', label: 'あめなら かさ',
+        promptLine: '② 雨が降ったら傘を出して守り、止んだら虹が出るよ'
+      },
+      {
+        id: 'care', emoji: '😢➔🤝', label: 'よしよし',
+        promptLine: '② 泣いているお友達のとなりに来て、ハートを出してニコニコ笑顔にするよ'
+      }
+    ];
+
+    const RULES = [
+      { id: 'frame', emoji: '🖼️', label: 'わくのなか', promptText: '1画面の枠の中にすっきり収めて' },
+      { id: 'small', emoji: '📏', label: 'ちいさめ', promptText: 'キャラは80px以内におさめて' },
+      { id: 'replay', emoji: '🔁', label: 'もう1かい', promptText: '終わったら「もう1回」ボタンを出して' },
+      { id: 'stop', emoji: '🛑', label: 'とまる', promptText: '止めるボタンや一定時間で必ずピタッと止まるようにして' },
+      { id: 'soft', emoji: '🔈', label: 'やさしいおと', promptText: '音は大きすぎないやさしい音にして' },
+      { id: 'turn', emoji: '🤝', label: 'じゅんばんこ', promptText: 'みんなで順番交代して仲良く遊べるようにして' }
+    ];
+
+    const DEFAULT_RULES = ['frame', 'small', 'replay', 'stop', 'soft'];
+    const state = {
+      activeTab: 'hero',
+      heroId: 'dino',
+      actionId: 'sound',
+      rules: new Set(DEFAULT_RULES),
+      soundOn: true,
+      turnIndex: 0,
+      isRunning: false,
+      timers: [],
+      intervals: []
+    };
+
+    const pickerDock = document.getElementById('pickerDock');
+    const blocksPanel = document.getElementById('blocksPanel');
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const slotHero = document.getElementById('slotHero');
+    const slotAction = document.getElementById('slotAction');
+    const slotRule = document.getElementById('slotRule');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const frameBadge = document.getElementById('frameBadge');
+    const soundBadge = document.getElementById('soundBadge');
+    const fxLayer = document.getElementById('fxLayer');
+    const turnBar = document.getElementById('turnBar');
+    const actorWrap = document.getElementById('actorWrap');
+    const umbrellaHat = document.getElementById('umbrellaHat');
+    const stageActor = document.getElementById('stageActor');
+    const friendActor = document.getElementById('friendActor');
+    const timerHud = document.getElementById('timerHud');
+    const timerText = document.getElementById('timerText');
+    const timerFill = document.getElementById('timerFill');
+    const stageMsg = document.getElementById('stageMsg');
+    const playBtn = document.getElementById('playBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const replayBtn = document.getElementById('replayBtn');
+    const chaosBtn = document.getElementById('chaosBtn');
+    const generatedRecipe = document.getElementById('generatedRecipe');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const recipeDialog = document.getElementById('recipeDialog');
+
+    function addTimer(fn, ms) {
+      const id = setTimeout(fn, ms);
+      state.timers.push(id);
+      return id;
+    }
+    function addInterval(fn, ms) {
+      const id = setInterval(fn, ms);
+      state.intervals.push(id);
+      return id;
+    }
+
+    function playTone(freq, durSec, volume, wave = 'triangle') {
+      if (!state.soundOn) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = playTone.ctx || (playTone.ctx = new Ctx());
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(volume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durSec);
+      } catch {}
+    }
+
+    function spawnParticle(sym, mode, leftPct, topPct, dx = 0, dy = -60) {
+      const el = document.createElement('span');
+      el.className = 'particle ' + mode;
+      el.textContent = sym;
+      el.style.left = leftPct + '%';
+      el.style.top = topPct + '%';
+      if (mode === 'burst') {
+        el.style.setProperty('--dx', dx + 'px');
+        el.style.setProperty('--dy', dy + 'px');
+      }
+      fxLayer.appendChild(el);
+      addTimer(() => el.remove(), 1250);
+    }
+
+    function clearStageEffects(resetToIdle = false) {
+      state.timers.forEach((id) => clearTimeout(id));
+      state.intervals.forEach((id) => clearInterval(id));
+      state.timers = [];
+      state.intervals = [];
+      state.isRunning = false;
+      fxLayer.innerHTML = '';
+      stageCanvas.classList.remove('theme-disco', 'theme-night', 'theme-rain', 'theme-rainbow');
+      stageActor.classList.remove('anim-note', 'anim-dance', 'anim-hop', 'anim-spin');
+      actorWrap.classList.remove('escape-frame');
+      umbrellaHat.classList.remove('show');
+      friendActor.hidden = true;
+      timerHud.hidden = true;
+      stopBtn.hidden = true;
+      if (resetToIdle) {
+        replayBtn.hidden = true;
+      }
+    }
+
+    // Immediate visual sync for ALL 6 rules (even before pressing Play!)
+    function applyVisualRulesNow() {
+      const hasFrame = state.rules.has('frame');
+      const hasSmall = state.rules.has('small');
+      const hasSoft = state.rules.has('soft');
+      const hasTurn = state.rules.has('turn');
+
+      stageCanvas.classList.toggle('no-frame', !hasFrame);
+      frameBadge.textContent = hasFrame ? '🖼️ わくのなかOK' : '⚠️ わくナシ！はみでるよ';
+
+      stageActor.classList.toggle('oversize', !hasSmall);
+
+      soundBadge.classList.toggle('loud', !hasSoft);
+      soundBadge.textContent = hasSoft ? '🔈 やさしいおと' : '📢 爆音モード！';
+
+      if (hasTurn) {
+        const friends = ['dino', 'cat', 'robo'].map((id) => HEROES.find((h) => h.id === id));
+        turnBar.hidden = false;
+        turnBar.innerHTML = friends.map((f, idx) =>
+          '<span class="turn-item' + (idx === state.turnIndex % friends.length ? ' current' : '') + '">' + (idx + 1) + '番 ' + f.emoji + '</span>'
+        ).join('➔');
+      } else {
+        turnBar.hidden = true;
+      }
+    }
+
+    function updateSummaryAndRecipe() {
+      const hero = HEROES.find((h) => h.id === state.heroId) || HEROES[0];
+      const action = ACTIONS.find((a) => a.id === state.actionId) || ACTIONS[0];
+      const chosenRules = RULES.filter((r) => state.rules.has(r.id));
+
+      slotHero.textContent = '① ' + hero.emoji + ' ' + hero.label;
+      slotAction.textContent = '② ' + action.emoji;
+      slotRule.textContent = chosenRules.length
+        ? '③ ' + chosenRules[0].emoji + ' ' + chosenRules.length + 'こ'
+        : '③ ルール0こ';
+
+      chaosBtn.setAttribute('aria-pressed', String(chosenRules.length === 0));
+      chaosBtn.textContent = chosenRules.length === 0 ? '🛡️ ルールもどす' : '💥 ルールOFF';
+      stageActor.textContent = hero.emoji;
+
+      applyVisualRulesNow();
+
+      const line1 = '① ' + hero.promptName + 'が主役の楽しいミニアプリをHTML1つで作って';
+      const line2 = action.promptLine;
+      const ruleTexts = chosenRules.length
+        ? chosenRules.map((r) => r.promptText).join('、')
+        : 'ボタンが大きくてわかりやすい安心の画面にして';
+      const line3 = '③ ' + ruleTexts + '、みんなが安心して遊べるようにしてね！';
+      generatedRecipe.textContent = line1 + '\n' + line2 + '\n' + line3;
+    }
+
+    function setActiveTab(tabKind) {
+      state.activeTab = tabKind;
+      pickerDock.setAttribute('data-tab', tabKind);
+      tabBtns.forEach((btn) => {
+        const isCur = btn.dataset.kind === tabKind;
+        btn.setAttribute('aria-selected', String(isCur));
+        btn.setAttribute('tabindex', isCur ? '0' : '-1');
+        if (isCur) blocksPanel.setAttribute('aria-labelledby', btn.id);
+      });
+      renderActiveTabTiles();
+    }
+
+    function renderActiveTabTiles() {
+      blocksPanel.innerHTML = '';
+      if (state.activeTab === 'hero') {
+        HEROES.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tile-btn';
+          btn.setAttribute('aria-pressed', String(state.heroId === item.id));
+          btn.innerHTML = '<span class="tile-emoji">' + item.emoji + '</span><span class="tile-label">' + item.label + '</span>';
+          btn.addEventListener('click', () => {
+            state.heroId = item.id;
+            playTone(587.33, 0.1, 0.08);
+            updateSummaryAndRecipe();
+            renderActiveTabTiles();
+            runStage(false);
+          });
+          blocksPanel.appendChild(btn);
+        });
+      } else if (state.activeTab === 'action') {
+        ACTIONS.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tile-btn action-tile';
+          btn.setAttribute('aria-pressed', String(state.actionId === item.id));
+          btn.innerHTML = '<span class="tile-emoji">' + item.emoji + '</span><span class="tile-label">' + item.label + '</span>';
+          btn.addEventListener('click', () => {
+            state.actionId = item.id;
+            playTone(659.25, 0.1, 0.08);
+            updateSummaryAndRecipe();
+            renderActiveTabTiles();
+            runStage(false);
+          });
+          blocksPanel.appendChild(btn);
+        });
+      } else {
+        RULES.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tile-btn';
+          btn.setAttribute('aria-pressed', String(state.rules.has(item.id)));
+          btn.innerHTML = '<span class="tile-check" aria-hidden="true">✓</span><span class="tile-emoji">' + item.emoji + '</span><span class="tile-label">' + item.label + '</span>';
+          btn.addEventListener('click', () => {
+            const wasOn = state.rules.has(item.id);
+            if (wasOn) state.rules.delete(item.id);
+            else state.rules.add(item.id);
+            playTone(wasOn ? 440 : 659.25, 0.09, state.rules.has('soft') ? 0.07 : 0.18, state.rules.has('soft') ? 'sine' : 'sawtooth');
+            clearStageEffects(true);
+            updateSummaryAndRecipe();
+            renderActiveTabTiles();
+            const ruleFeedback = {
+              frame: state.rules.has('frame') ? '🖼️ わくの中に おさまったよ！' : '⚠️ わくがないから はみだしちゃうよ！',
+              small: state.rules.has('small') ? '📏 ちょうどいい ちいさめサイズ！' : '📏 ちいさめOFF！おおきくなりすぎた！',
+              replay: state.rules.has('replay') ? '🔁 おわったら「もう1かい」ボタンが出るよ！' : '🔁 おわっても「もう1かい」が出ないよ！',
+              stop: state.rules.has('stop') ? '🛑 ちゃんとおわりで ピタッと止まるよ！' : '🛑 とまるがOFF！ずっととまらないよ！',
+              soft: state.rules.has('soft') ? '🔈 みみに やさしい おとだよ！' : '📢 音ルールOFF！すごい大音量モード！',
+              turn: state.rules.has('turn') ? '🤝 みんなで じゅんばんこ にしよう！' : '👤 1人だけで あそぶよ！'
+            };
+            stageMsg.textContent = ruleFeedback[item.id];
+          });
+          blocksPanel.appendChild(btn);
+        });
+      }
+    }
+
+    function finishAction(doneMsg) {
+      state.isRunning = false;
+      stopBtn.hidden = true;
+      stageActor.classList.remove('anim-note', 'anim-dance', 'anim-hop', 'anim-spin');
+      if (state.rules.has('replay')) {
+        replayBtn.hidden = false;
+        stageMsg.textContent = doneMsg;
+      } else {
+        replayBtn.hidden = true;
+        stageMsg.textContent = doneMsg + '（🔁もう1かいルールなし）';
+      }
+    }
+
+    function runStage(forceNoRules = false) {
+      clearStageEffects(true);
+      state.isRunning = true;
+
+      // Advance turn queue when rule 'turn' is ON
+      if (state.rules.has('turn')) {
+        const friends = ['dino', 'cat', 'robo'];
+        state.heroId = friends[state.turnIndex % friends.length];
+        state.turnIndex++;
+        updateSummaryAndRecipe();
+        if (state.activeTab === 'hero') renderActiveTabTiles();
+      }
+
+      const hero = HEROES.find((h) => h.id === state.heroId) || HEROES[0];
+      const action = ACTIONS.find((a) => a.id === state.actionId) || ACTIONS[0];
+      stageActor.textContent = hero.emoji;
+
+      const isSoft = state.rules.has('soft');
+      const wave = isSoft ? 'sine' : 'sawtooth';
+      const vol = isSoft ? 0.08 : 0.22;
+
+      const noRules = forceNoRules || state.rules.size === 0;
+      if (noRules) {
+        stopBtn.hidden = false;
+        stageActor.classList.add('anim-spin');
+        actorWrap.classList.add('escape-frame');
+        stageMsg.textContent = '💥 おやくそく0こ！おおきくて はみだして とまらないよ！';
+        playTone(220, 0.25, 0.16, 'sawtooth');
+        addInterval(() => spawnParticle('💥', 'burst', 50, 48, (Math.random() - 0.5) * 140, (Math.random() - 0.5) * 90), 220);
+        return;
+      }
+
+      // If 'frame' is OFF, allow actor to slide outside the safe-frame border during playback
+      if (!state.rules.has('frame')) {
+        actorWrap.classList.add('escape-frame');
+      }
+
+      const hasStop = state.rules.has('stop');
+      stopBtn.hidden = false;
+
+      if (action.id === 'sound') {
+        stageActor.classList.add('anim-note');
+        stageMsg.textContent = (isSoft ? '🔈 ' : '📢 ') + hero.label + '：ド・ミ・ソ・ド〜♪';
+        const notes = ['🎵', '🎶', '🎼', '♪'];
+        const freqs = [523.25, 659.25, 783.99, 1046.5];
+        let step = 0;
+        const tick = () => {
+          spawnParticle(notes[step % notes.length], 'rise', 28 + Math.random() * 44, 56);
+          playTone(freqs[step % freqs.length], 0.16, vol, wave);
+          step++;
+        };
+        tick();
+        addInterval(tick, 360);
+        if (hasStop) addTimer(() => finishAction('🎵 おとが おわったよ！'), 2400);
+        else stageMsg.textContent = '🛑「とまる」がOFF！ずっと鳴りつづけるよ！';
+      } else if (action.id === 'dance') {
+        stageCanvas.classList.add('theme-disco');
+        stageActor.classList.add('anim-dance');
+        stageMsg.textContent = '🕺 ディスコでおどりだした！' + (hasStop ? '' : '（とまらないよ！）');
+        addInterval(() => {
+          spawnParticle(Math.random() > 0.5 ? '🪩' : '✨', 'rise', 18 + Math.random() * 64, 62);
+          playTone(440 + Math.random() * 260, 0.12, vol, wave);
+        }, 320);
+        if (hasStop) addTimer(() => finishAction('🕺 ダンス きまった！'), 2500);
+      } else if (action.id === 'medal') {
+        timerHud.hidden = false;
+        let left = 3;
+        timerText.textContent = '⏱️ 3';
+        timerFill.style.inlineSize = '15%';
+        stageActor.classList.add('anim-hop');
+        stageMsg.textContent = '⏰ 3… 2… 1… ごほうびまでもうすぐ！';
+        playTone(587.33, 0.1, vol, wave);
+        const iv = addInterval(() => {
+          left--;
+          if (left > 0) {
+            timerText.textContent = '⏱️ ' + left;
+            timerFill.style.inlineSize = ((4 - left) * 28) + '%';
+            playTone(587.33 + (3 - left) * 80, 0.1, vol, wave);
+          } else {
+            clearInterval(iv);
+            timerText.textContent = '🏅 0秒！';
+            timerFill.style.inlineSize = '100%';
+            playTone(1046.5, 0.25, vol, wave);
+            for (let i = 0; i < 8; i++) {
+              spawnParticle(['🏅', '🎊', '🎉', '✨'][i % 4], 'burst', 50, 45, (Math.random() - 0.5) * 160, -20 - Math.random() * 90);
+            }
+            if (hasStop) finishAction('🏅 0びょうで ごほうびメダルGET！');
+            else stageMsg.textContent = '🏅 0秒になったけど「とまる」OFFで踊りつづけてる！';
+          }
+        }, 650);
+      } else if (action.id === 'sparkle') {
+        stageCanvas.classList.add('theme-night');
+        stageActor.classList.add('anim-hop');
+        stageMsg.textContent = '✨ よぞらに キラキラ花火が さいたよ！';
+        const fire = () => {
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.4;
+            spawnParticle(['✨', '⭐', '🌟', '💫'][i % 4], 'burst', 50, 46, Math.cos(angle) * 85, Math.sin(angle) * 65);
+          }
+          playTone(880, 0.12, vol, wave);
+        };
+        fire();
+        addInterval(fire, 650);
+        if (hasStop) addTimer(() => finishAction('✨ キラキラ きれいだったね！'), 2400);
+      } else if (action.id === 'rain') {
+        stageCanvas.classList.add('theme-rain');
+        umbrellaHat.classList.add('show');
+        stageActor.classList.add('anim-hop');
+        stageMsg.textContent = '☔ あめがふってきた！☂️ かさで まもったよ！';
+        playTone(493.88, 0.14, vol, wave);
+        addInterval(() => {
+          spawnParticle('💧', 'rain', 10 + Math.random() * 80, 2);
+        }, 160);
+        if (hasStop) {
+          addTimer(() => {
+            stageCanvas.classList.remove('theme-rain');
+            stageCanvas.classList.add('theme-rainbow');
+            umbrellaHat.classList.remove('show');
+            spawnParticle('🌈', 'rise', 46, 40);
+            playTone(783.99, 0.22, vol, wave);
+            finishAction('🌈 あめがやんで ニジが出たよ！');
+          }, 2200);
+        }
+      } else if (action.id === 'care') {
+        friendActor.hidden = false;
+        friendActor.textContent = '😢';
+        stageActor.classList.add('anim-hop');
+        stageMsg.textContent = '😢 ないてる おともだちに「よしよし！」';
+        playTone(523.25, 0.15, vol, wave);
+        addInterval(() => {
+          spawnParticle(Math.random() > 0.5 ? '💗' : '💖', 'rise', 38 + Math.random() * 28, 52);
+        }, 380);
+        addTimer(() => {
+          friendActor.textContent = '😊';
+          playTone(783.99, 0.2, vol, wave);
+          if (hasStop) finishAction('😊 やさしくできて みんなニコニコ！');
+          else stageMsg.textContent = '😊 ニコニコになった！（🛑とまるOFF）';
+        }, 1500);
+      }
+    }
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => setActiveTab(btn.dataset.kind));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const next = e.key === 'ArrowRight'
+            ? (idx + 1) % tabBtns.length
+            : (idx - 1 + tabBtns.length) % tabBtns.length;
+          setActiveTab(tabBtns[next].dataset.kind);
+          tabBtns[next].focus();
+        }
+      });
+    });
+
+    [slotHero, slotAction, slotRule].forEach((btn) => {
+      btn.addEventListener('click', () => setActiveTab(btn.dataset.jump));
+    });
+
+    playBtn.addEventListener('click', () => runStage(false));
+    stageCanvas.addEventListener('click', () => runStage(false));
+    replayBtn.addEventListener('click', () => runStage(false));
+    stopBtn.addEventListener('click', () => {
+      clearStageEffects(false);
+      replayBtn.hidden = !state.rules.has('replay');
+      stageMsg.textContent = '🛑 ピタッと とまったよ！';
+    });
+
+    chaosBtn.addEventListener('click', () => {
+      if (state.rules.size === 0) {
+        DEFAULT_RULES.forEach((id) => state.rules.add(id));
+        updateSummaryAndRecipe();
+        renderActiveTabTiles();
+        runStage(false);
+      } else {
+        state.rules.clear();
+        setActiveTab('rule');
+        updateSummaryAndRecipe();
+        runStage(true);
+      }
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      soundToggleBtn.setAttribute('aria-pressed', String(state.soundOn));
+      soundToggleBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    });
+
+    // Native <dialog> progressive enhancement fallbacks (Modern Web Guidance)
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      document.addEventListener('click', (e) => {
+        const opener = e.target.closest('button[command="show-modal"]');
+        if (!opener) return;
+        const dlg = document.getElementById(opener.getAttribute('commandfor'));
+        if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+      });
+    }
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOut = false;
+      recipeDialog.addEventListener('pointerdown', (e) => { pressedOut = outside(e, recipeDialog); });
+      recipeDialog.addEventListener('pointerup', (e) => { if (pressedOut && outside(e, recipeDialog)) recipeDialog.close(); });
+    }
+
+    // Accessible Copy Button (Modern Web Guidance)
+    const copyTimers = new WeakMap();
+    let lastCopyMessage = '';
+    function reportCopy(button, ok) {
+      const tip = button.nextElementSibling;
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      let message = ok ? 'コピーしました！' : 'コピーできませんでした';
+      if (message === lastCopyMessage) message += '\u00A0';
+      lastCopyMessage = message;
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => { tip.textContent = message; });
+      copyTimers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        tip.textContent = '';
+      }, 2200));
+    }
+    function legacyCopy(text) {
+      const prev = document.activeElement;
+      const ta = Object.assign(document.createElement('textarea'), { value: text });
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      try {
+        return document.execCommand('copy');
+      } finally {
+        ta.remove();
+        prev?.focus({ preventScroll: true });
+      }
+    }
+    async function copyTargetText(button, target) {
+      const text = target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(button, true);
+      } catch {
+        if (legacyCopy(text)) reportCopy(button, true);
+        else reportCopy(button, false);
+      }
+    }
+    document.addEventListener('command', (event) => {
+      if (event.command === '--copy') copyTargetText(event.source, event.target);
+    }, true);
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copyTargetText(button, target);
+      });
+    }
+
+    updateSummaryAndRecipe();
+    renderActiveTabTiles();
+  </script>
+</body>
+</html>
