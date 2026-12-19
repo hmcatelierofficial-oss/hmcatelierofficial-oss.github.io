@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLIME COLOR LAB // 未来の色彩科学館</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: M PLUS Rounded 1c & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #050b14;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.18) 0%, transparent 60%),
+                linear-gradient(rgba(14, 165, 233, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(14, 165, 233, 0.06) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            color: #e2e8f0;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* 未来の科学館風ガラスパネル */
+        .lab-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 0 25px rgba(14, 165, 233, 0.12), inset 0 0 15px rgba(56, 189, 248, 0.05);
+        }
+
+        /* スライムのぷるぷるアニメーション */
+        @keyframes slime-idle {
+            0%, 100% { transform: scale(1, 1) translateY(0); }
+            50% { transform: scale(1.06, 0.94) translateY(2px); }
+        }
+
+        @keyframes slime-boing {
+            0% { transform: scale(1, 1); }
+            25% { transform: scale(1.25, 0.75) translateY(5px); }
+            50% { transform: scale(0.85, 1.18) translateY(-7px); }
+            75% { transform: scale(1.1, 0.92) translateY(2px); }
+            100% { transform: scale(1, 1) translateY(0); }
+        }
+
+        .slime-character {
+            /* 厳格に80px以内に収める */
+            width: 72px;
+            height: 64px;
+            max-width: 80px;
+            max-height: 80px;
+            animation: slime-idle 2.4s infinite ease-in-out;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+
+        .slime-boing {
+            animation: slime-boing 0.45s ease-out !important;
+        }
+
+        /* ホログラムスキャンライン */
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(200%); }
+        }
+        .holo-scan {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent, rgba(56, 189, 248, 0.12), transparent);
+            height: 40%;
+            animation: scanline 4s linear infinite;
+            pointer-events: none;
+        }
+
+        /* ビーカーの中の液体アニメーション */
+        @keyframes wave {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-2px) rotate(0.5deg); }
+        }
+        .liquid-surface {
+            animation: wave 3s infinite ease-in-out;
+        }
+
+        /* 滴り落ちるしずくアニメーション */
+        @keyframes drop-fall {
+            0% { transform: translateY(-25px) scale(0.5); opacity: 1; }
+            70% { transform: translateY(40px) scale(1.1, 0.9); opacity: 1; }
+            100% { transform: translateY(50px) scale(1.5, 0.2); opacity: 0; }
+        }
+        .droplet {
+            position: absolute;
+            width: 12px;
+            height: 16px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            pointer-events: none;
+            animation: drop-fall 0.4s cubic-bezier(0.5, 0, 0.75, 0.5) forwards;
+            z-index: 20;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        /* カスタムレンジスライダー */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0f172a;
+            border: 3px solid currentColor;
+            box-shadow: 0 0 8px currentColor;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* 泡のパーティクル */
+        @keyframes bubble-rise {
+            0% { transform: translateY(0) scale(0.6); opacity: 0.9; }
+            100% { transform: translateY(-70px) scale(1.2); opacity: 0; }
+        }
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: bubble-rise 1.3s ease-in forwards;
+        }
+
+        /* カスタムスクロールバー（発見メモ用） */
+        .memo-scroll::-webkit-scrollbar {
+            height: 4px;
+            width: 4px;
+        }
+        .memo-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        .memo-scroll::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.4);
+            border-radius: 999px;
+        }
+    
+    html, body {
+      height: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #hmc-fit-stage {
+      width: 880px;
+      max-width: none !important;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px;
+      transform-origin: center center;
+      box-sizing: border-box;
+    }
+  
+</style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4">
+
+    <!-- メインラボコンソール（PCでは横2カラム・スマホではコンパクト縦並びで1画面にスッキリ収める） -->
+    <main class="w-full max-w-4xl lab-panel rounded-3xl p-3 sm:p-5 flex flex-col gap-3 relative overflow-hidden">
+
+        <!-- トップステータスバー -->
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-500/20 pb-2.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.3)]">
+                    🧪
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-cyber text-[10px] tracking-widest text-sky-400 uppercase">FUTURE COLOR LAB // v2.0</span>
+                        <span id="modeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">絵の具(CMY)モード</span>
+                    </div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-white tracking-wide">
+                        スライムの色のまぜまぜ実験室
+                    </h1>
+                </div>
+            </div>
+
+            <!-- モード切替 & サウンドON/OFF -->
+            <div class="flex items-center gap-1.5">
+                <button id="soundToggleBtn" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-sky-500/30 text-sky-300 hover:bg-sky-950/60 active:scale-95 transition flex items-center gap-1" title="効果音切り替え">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline" id="soundText">音ON</span>
+                </button>
+                <button id="toggleModeBtn" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 hover:bg-sky-500/30 active:scale-95 transition flex items-center gap-1 shadow-[0_0_10px_rgba(14,165,233,0.2)]">
+                    <span>🔄</span>
+                    <span id="toggleModeText">光の三原色(RGB)へ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- メインコンテンツグリッド（左：培養カプセル＆発見メモ / 右：コントロール＆実験プリセット） -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+
+            <!-- 左カラム（5/12）：ホログラム培養ステージ & 発見メモ -->
+            <div class="md:col-span-5 flex flex-col gap-3 justify-between">
+
+                <!-- 培養カプセルステージ -->
+                <section class="relative bg-slate-950/80 rounded-2xl border border-sky-500/30 p-3 flex flex-col items-center justify-between overflow-hidden shadow-inner" id="labStage">
+                    <div class="holo-scan"></div>
+
+                    <div class="w-full flex justify-between items-center text-[10px] font-cyber text-sky-400/80 z-10">
+                        <span>SPECIMEN: SLIME-01</span>
+                        <span class="animate-pulse">● LIVE SCAN</span>
+                    </div>
+
+                    <!-- 中央：ビーカーと80px以内のスライムキャラ -->
+                    <div class="relative flex items-end justify-center w-full h-32 my-1" id="beakerContainer">
+                        <!-- ガラス培養カプセル -->
+                        <div class="relative w-40 h-28 border-x-2 border-b-4 border-sky-400/50 rounded-b-3xl bg-sky-950/30 shadow-[0_0_20px_rgba(56,189,248,0.15)_inset] flex items-end justify-center overflow-hidden">
+                            <!-- デジタル目盛り -->
+                            <div class="absolute left-2 top-4 w-2.5 h-[1px] bg-sky-400/60"></div>
+                            <div class="absolute left-2 top-9 w-4 h-[1px] bg-sky-400/80"></div>
+                            <div class="absolute left-2 top-14 w-2.5 h-[1px] bg-sky-400/60"></div>
+                            <div class="absolute left-2 top-19 w-3.5 h-[1px] bg-sky-400/80"></div>
+
+                            <!-- 混ざった液体 -->
+                            <div id="liquidFill" class="absolute bottom-0 left-0 right-0 h-20 transition-all duration-300 ease-out liquid-surface opacity-85" style="background-color: rgb(255, 255, 255);">
+                                <div class="w-full h-1.5 bg-white/50"></div>
+                            </div>
+
+                            <!-- スライムキャラクター本体（厳格に80px以内: 72x64px） -->
+                            <div id="slimeChar" class="slime-character relative z-10 mb-1.5 flex flex-col items-center justify-center shadow-lg"
+                                 style="background-color: rgb(255, 255, 255); border-radius: 50% 50% 42% 42% / 60% 60% 38% 38%; border: 2px solid rgba(255,255,255,0.4);">
+                                <!-- ツヤ -->
+                                <div class="absolute top-2 left-3 w-3.5 h-2 bg-white/80 rounded-full -rotate-12"></div>
+                                <div class="absolute top-4 left-2 w-1.5 h-1.5 bg-white/60 rounded-full"></div>
+
+                                <!-- お顔 -->
+                                <div class="flex items-center gap-3.5 mt-2">
+                                    <div class="w-2.5 h-3 bg-slate-900 rounded-full relative flex items-center justify-center">
+                                        <div class="w-1 h-1 bg-white rounded-full absolute top-0.5 left-0.5"></div>
+                                    </div>
+                                    <div class="w-2.5 h-3 bg-slate-900 rounded-full relative flex items-center justify-center">
+                                        <div class="w-1 h-1 bg-white rounded-full absolute top-0.5 left-0.5"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 mt-0.5">
+                                    <div class="w-2 h-1 bg-rose-400/60 rounded-full"></div>
+                                    <div class="w-2.5 h-1.5 border-b-2 border-slate-900 rounded-full"></div>
+                                    <div class="w-2 h-1 bg-rose-400/60 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 分析結果ディスプレイ & 発見メモ登録ボタン -->
+                    <div class="w-full flex items-center justify-between bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-sky-500/30 z-10 gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="colorSwatch" class="w-6 h-6 rounded-lg border border-white/40 shadow-inner shrink-0" style="background-color: #ffffff;"></span>
+                            <div class="truncate">
+                                <div class="flex items-center gap-1.5">
+                                    <span id="hexCode" class="font-cyber text-[10px] text-sky-400">#FFFFFF</span>
+                                </div>
+                                <p id="colorName" class="text-xs sm:text-sm font-extrabold text-white truncate">まっしろスライム</p>
+                            </div>
+                        </div>
+                        <button id="recordMemoBtn" class="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30 active:scale-95 transition flex items-center gap-1">
+                            <span>📝</span>
+                            <span>記録</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 発見メモ（研究ログ） -->
+                <section class="bg-slate-900/70 rounded-2xl border border-sky-500/20 p-2.5 flex flex-col gap-1.5 flex-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-300 flex items-center gap-1">
+                            <span>🔬</span> 発見メモ (<span id="memoCount">0</span>/8)
+                        </span>
+                        <button id="clearMemoBtn" class="text-[10px] text-slate-400 hover:text-rose-400 transition">全消去</button>
+                    </div>
+                    <!-- メモ一覧（横またはコンパクトグリッド） -->
+                    <div id="memoList" class="grid grid-cols-2 gap-1.5 max-h-[96px] overflow-y-auto memo-scroll pr-0.5">
+                        <!-- 初期サンプルまたは空状態 -->
+                        <div class="col-span-2 text-center py-3 text-[11px] text-slate-500">
+                            「📝 記録」を押すと発見した色を保存できます！
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 右カラム（7/12）：実験コントロールパネル -->
+            <div class="md:col-span-7 flex flex-col gap-3 justify-between">
+
+                <!-- おもしろ実験プリセット -->
+                <section class="bg-slate-900/70 rounded-2xl border border-sky-500/20 p-2.5 flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-300">⚡ おもしろ実験プリセット（ワンタッチ配合）</span>
+                        <span class="text-[10px] text-slate-400">押すと自動調合！</span>
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5" id="presetContainer">
+                        <button data-preset="melon" class="preset-btn flex flex-col items-center p-1.5 rounded-xl bg-slate-800/80 border border-emerald-500/30 hover:border-emerald-400 hover:bg-emerald-950/40 active:scale-95 transition">
+                            <span class="text-sm">🍈</span>
+                            <span class="text-[10px] font-bold text-emerald-300 mt-0.5">メロンソーダ</span>
+                        </button>
+                        <button data-preset="sunset" class="preset-btn flex flex-col items-center p-1.5 rounded-xl bg-slate-800/80 border border-orange-500/30 hover:border-orange-400 hover:bg-orange-950/40 active:scale-95 transition">
+                            <span class="text-sm">🌇</span>
+                            <span class="text-[10px] font-bold text-orange-300 mt-0.5">ゆうやけ</span>
+                        </button>
+                        <button data-preset="galaxy" class="preset-btn flex flex-col items-center p-1.5 rounded-xl bg-slate-800/80 border border-purple-500/30 hover:border-purple-400 hover:bg-purple-950/40 active:scale-95 transition">
+                            <span class="text-sm">🌌</span>
+                            <span class="text-[10px] font-bold text-purple-300 mt-0.5">うちゅう</span>
+                        </button>
+                        <button data-preset="strawberry" class="preset-btn flex flex-col items-center p-1.5 rounded-xl bg-slate-800/80 border border-pink-500/30 hover:border-pink-400 hover:bg-pink-950/40 active:scale-95 transition">
+                            <span class="text-sm">🍓</span>
+                            <span class="text-[10px] font-bold text-pink-300 mt-0.5">いちごみるく</span>
+                        </button>
+                        <button data-preset="gold" class="preset-btn flex flex-col items-center p-1.5 rounded-xl bg-slate-800/80 border border-amber-500/30 hover:border-amber-400 hover:bg-amber-950/40 active:scale-95 transition">
+                            <span class="text-sm">✨</span>
+                            <span class="text-[10px] font-bold text-amber-300 mt-0.5">黄金スライム</span>
+                        </button>
+                        <button data-preset="deepsea" class="preset-btn flex flex-col items-center p-1.5 rounded-xl bg-slate-800/80 border border-cyan-500/30 hover:border-cyan-400 hover:bg-cyan-950/40 active:scale-95 transition">
+                            <span class="text-sm">🌊</span>
+                            <span class="text-[10px] font-bold text-cyan-300 mt-0.5">しんかい</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 1滴ずつたらすボタン群 -->
+                <section class="bg-slate-900/70 rounded-2xl border border-sky-500/20 p-2.5 flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-300">💧 試薬ピペット（1滴ずつ投入）</span>
+                        <button id="resetBtn" class="text-[11px] font-bold text-rose-300 hover:text-rose-200 bg-rose-500/20 border border-rose-500/30 px-2 py-0.5 rounded-lg transition active:scale-95">
+                            🗑️ リセット
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <button data-drop="red" class="drop-btn flex items-center justify-center gap-1.5 p-2 rounded-xl bg-rose-950/50 border border-rose-500/40 hover:bg-rose-900/60 active:scale-95 transition">
+                            <span class="w-3.5 h-3.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+                            <span id="btnLabel1" class="text-xs font-bold text-rose-200">マゼンタ</span>
+                        </button>
+                        <button data-drop="yellow" class="drop-btn flex items-center justify-center gap-1.5 p-2 rounded-xl bg-amber-950/50 border border-amber-500/40 hover:bg-amber-900/60 active:scale-95 transition">
+                            <span class="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                            <span id="btnLabel2" class="text-xs font-bold text-amber-200">イエロー</span>
+                        </button>
+                        <button data-drop="blue" class="drop-btn flex items-center justify-center gap-1.5 p-2 rounded-xl bg-cyan-950/50 border border-cyan-500/40 hover:bg-cyan-900/60 active:scale-95 transition">
+                            <span class="w-3.5 h-3.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+                            <span id="btnLabel3" class="text-xs font-bold text-cyan-200">シアン</span>
+                        </button>
+                        <button data-drop="random" class="drop-btn flex items-center justify-center gap-1 p-2 rounded-xl bg-purple-950/50 border border-purple-500/40 hover:bg-purple-900/60 active:scale-95 transition">
+                            <span class="text-sm">🎲</span>
+                            <span class="text-xs font-bold text-purple-200">ランダム</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- リアルタイム調整スライダー -->
+                <section class="bg-slate-900/70 rounded-2xl border border-sky-500/20 p-3 flex flex-col gap-2.5 flex-1 justify-center">
+                    <div class="text-xs font-bold text-sky-300 flex justify-between items-center">
+                        <span>🎚️ 精密配合スライダー</span>
+                        <span class="font-cyber text-[10px] text-slate-400">REALTIME MIXER</span>
+                    </div>
+
+                    <!-- スライダー1 -->
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="sliderLabel1" class="text-rose-400">マゼンタ (赤系)</span>
+                            <span id="val1" class="font-cyber text-xs text-rose-300">0%</span>
+                        </div>
+                        <input type="range" id="slider1" min="0" max="100" value="0" class="w-full text-rose-500 bg-rose-950 border border-rose-500/30">
+                    </div>
+
+                    <!-- スライダー2 -->
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="sliderLabel2" class="text-amber-400">イエロー (黄系)</span>
+                            <span id="val2" class="font-cyber text-xs text-amber-300">0%</span>
+                        </div>
+                        <input type="range" id="slider2" min="0" max="100" value="0" class="w-full text-amber-400 bg-amber-950 border border-amber-500/30">
+                    </div>
+
+                    <!-- スライダー3 -->
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="sliderLabel3" class="text-cyan-400">シアン (青系)</span>
+                            <span id="val3" class="font-cyber text-xs text-cyan-300">0%</span>
+                        </div>
+                        <input type="range" id="slider3" min="0" max="100" value="0" class="w-full text-cyan-400 bg-cyan-950 border border-cyan-500/30">
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- トースト通知（alertの代わり） -->
+        <div id="toastMsg" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-sky-950/95 border border-sky-400 text-sky-100 text-xs font-bold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+            通知メッセージ
+        </div>
+    </main>
+
+    <script>
+        /**
+未来の色彩科学館：スライム色まぜまぜシミュレーター
+外部音声ファイル不要のWeb Audio APIシンセ効果音・プリセット・発見メモ搭載
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Web Audio API サウンドエンジン ---
+            let audioCtx = null;
+            let soundEnabled = true;
+
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+
+            /**
+効果音を鳴らす関数
+type: 'drop' (しずく), 'boing' (スライムぷるん), 'preset' (サイバー起動), 'record' (記録完了), 'click' (操作)
+             */
+            function playSound(type) {
+                if (!soundEnabled) return;
+                try {
+                    initAudio();
+                    if (!audioCtx) return;
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    if (type === 'drop') {
+                        // ピチャン！という水滴音
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(520, now);
+                        osc.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                        osc.start(now);
+                        osc.stop(now + 0.14);
+                    } else if (type === 'boing') {
+                        // ぷるん！というスライム音
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(220, now);
+                        osc.frequency.exponentialRampToValueAtTime(420, now + 0.1);
+                        osc.frequency.exponentialRampToValueAtTime(280, now + 0.22);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                        osc.start(now);
+                        osc.stop(now + 0.24);
+                    } else if (type === 'preset') {
+                        // シュイーン！という未来ラボの調合音
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(330, now);
+                        osc.frequency.exponentialRampToValueAtTime(660, now + 0.15);
+                        osc.frequency.exponentialRampToValueAtTime(880, now + 0.28);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                    } else if (type === 'record') {
+                        // ピロリン♪という発見メモ保存音
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(587.33, now); // D5
+                        osc.frequency.setValueAtTime(880, now + 0.09); // A5
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.start(now);
+                        osc.stop(now + 0.25);
+                    } else {
+                        // 軽いクリック音
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(600, now);
+                        gain.gain.setValueAtTime(0.06, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                        osc.start(now);
+                        osc.stop(now + 0.05);
+                    }
+                } catch (e) {
+                    // オーディオ再生エラーは無視
+                }
+            }
+
+            // --- 状態管理 ---
+            let mixMode = 'CMY'; // 'CMY' または 'RGB'
+            let currentSlimeState = {
+                name: 'まっしろスライム',
+                hex: '#FFFFFF',
+                rgb: 'rgb(255, 255, 255)',
+                v1: 0, v2: 0, v3: 0,
+                mode: 'CMY'
+            };
+            let discoveredMemos = [];
+
+            // --- DOM要素 ---
+            const slider1 = document.getElementById('slider1');
+            const slider2 = document.getElementById('slider2');
+            const slider3 = document.getElementById('slider3');
+            const val1Text = document.getElementById('val1');
+            const val2Text = document.getElementById('val2');
+            const val3Text = document.getElementById('val3');
+
+            const sliderLabel1 = document.getElementById('sliderLabel1');
+            const sliderLabel2 = document.getElementById('sliderLabel2');
+            const sliderLabel3 = document.getElementById('sliderLabel3');
+            const btnLabel1 = document.getElementById('btnLabel1');
+            const btnLabel2 = document.getElementById('btnLabel2');
+            const btnLabel3 = document.getElementById('btnLabel3');
+
+            const slimeChar = document.getElementById('slimeChar');
+            const liquidFill = document.getElementById('liquidFill');
+            const colorSwatch = document.getElementById('colorSwatch');
+            const colorNameEl = document.getElementById('colorName');
+            const hexCodeEl = document.getElementById('hexCode');
+            const beakerContainer = document.getElementById('beakerContainer');
+
+            const toggleModeBtn = document.getElementById('toggleModeBtn');
+            const toggleModeText = document.getElementById('toggleModeText');
+            const modeBadge = document.getElementById('modeBadge');
+            const resetBtn = document.getElementById('resetBtn');
+            const dropBtns = document.querySelectorAll('.drop-btn');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+
+            const soundToggleBtn = document.getElementById('soundToggleBtn');
+            const soundIcon = document.getElementById('soundIcon');
+            const soundText = document.getElementById('soundText');
+
+            const recordMemoBtn = document.getElementById('recordMemoBtn');
+            const clearMemoBtn = document.getElementById('clearMemoBtn');
+            const memoList = document.getElementById('memoList');
+            const memoCount = document.getElementById('memoCount');
+            const toastMsg = document.getElementById('toastMsg');
+
+            // --- トースト通知表示 ---
+            let toastTimer = null;
+            function showToast(text) {
+                toastMsg.textContent = text;
+                toastMsg.style.opacity = '1';
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastMsg.style.opacity = '0';
+                }, 2000);
+            }
+
+            // --- スライムアニメーション & 泡エフェクト ---
+            function triggerSlimeBoing(withSound = true) {
+                slimeChar.classList.remove('slime-boing');
+                void slimeChar.offsetWidth;
+                slimeChar.classList.add('slime-boing');
+                if (withSound) playSound('boing');
+                createBubbles();
+            }
+
+            function createBubbles() {
+                const container = beakerContainer.querySelector('div');
+                for (let i = 0; i < 4; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    const size = Math.random() * 7 + 3;
+                    bubble.style.width = `${size}px`;
+                    bubble.style.height = `${size}px`;
+                    bubble.style.left = `${20 + Math.random() * 60}%`;
+                    bubble.style.bottom = `${8 + Math.random() * 18}px`;
+                    container.appendChild(bubble);
+                    setTimeout(() => bubble.remove(), 1300);
+                }
+            }
+
+            function dropVisualEffect(colorHex) {
+                playSound('drop');
+                const drop = document.createElement('div');
+                drop.className = 'droplet';
+                drop.style.backgroundColor = colorHex;
+                drop.style.color = colorHex;
+                drop.style.left = `calc(50% + ${(Math.random() - 0.5) * 26}px)`;
+                drop.style.top = '0px';
+                beakerContainer.appendChild(drop);
+
+                setTimeout(() => {
+                    drop.remove();
+                    triggerSlimeBoing(true);
+                }, 360);
+            }
+
+            // --- 日本語のユニークなスライム名判定 ---
+            function getJapaneseSlimeName(r, g, b) {
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                const diff = max - min;
+
+                if (max < 45) return 'ブラックホールスライム';
+                if (min > 225) return 'まっしろスライム';
+                if (diff < 28) {
+                    if (max < 130) return 'ダークメタルスライム';
+                    return 'プラチナスライム';
+                }
+
+                let h = 0;
+                if (max === r) h = ((g - b) / diff) % 6;
+                else if (max === g) h = (b - r) / diff + 2;
+                else h = (r - g) / diff + 4;
+                h = Math.round(h * 60);
+                if (h < 0) h += 360;
+
+                const lightness = (max + min) / 2;
+                const isPastel = lightness > 180;
+                const isDark = lightness < 90;
+
+                let baseName = '';
+                if (h < 15 || h >= 345) baseName = isPastel ? 'いちごミルク' : 'フレアレッド';
+                else if (h < 42) baseName = isDark ? 'カカオチョコ' : (isPastel ? 'アプリコット' : 'サンセットオレンジ');
+                else if (h < 68) baseName = isPastel ? 'レモネード' : 'サンダーイエロー';
+                else if (h < 150) baseName = isPastel ? 'メロンソーダ' : (isDark ? 'ディープフォレスト' : 'エメラルド');
+                else if (h < 195) baseName = isPastel ? 'ラムネサイダー' : 'アクアシアン';
+                else if (h < 255) baseName = isDark ? 'しんかいブルー' : 'コバルトブルー';
+                else if (h < 295) baseName = isPastel ? 'オーロララベンダー' : 'ギャラクシーパープル';
+                else baseName = isPastel ? 'ピーチブロッサム' : 'ネオンマゼンタ';
+
+                return `${baseName}スライム`;
+            }
+
+            // --- 色の計算と画面更新 ---
+            function updateColor() {
+                const v1 = parseInt(slider1.value, 10);
+                const v2 = parseInt(slider2.value, 10);
+                const v3 = parseInt(slider3.value, 10);
+
+                val1Text.textContent = `${v1}%`;
+                val2Text.textContent = `${v2}%`;
+                val3Text.textContent = `${v3}%`;
+
+                let r, g, b;
+                if (mixMode === 'CMY') {
+                    // 絵の具の減法混色
+                    r = Math.round(255 * (1 - v3 / 100));
+                    g = Math.round(255 * (1 - v1 / 100));
+                    b = Math.round(255 * (1 - v2 / 100));
+                } else {
+                    // 光の加法混色
+                    r = Math.round((v1 / 100) * 255);
+                    g = Math.round((v2 / 100) * 255);
+                    b = Math.round((v3 / 100) * 255);
+                }
+
+                const rgbString = `rgb(${r}, ${g}, ${b})`;
+                const hexString = `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+                const slimeName = getJapaneseSlimeName(r, g, b);
+
+                slimeChar.style.backgroundColor = rgbString;
+                slimeChar.style.boxShadow = `0 0 18px rgba(${r}, ${g}, ${b}, 0.65)`;
+                liquidFill.style.backgroundColor = rgbString;
+                colorSwatch.style.backgroundColor = rgbString;
+                hexCodeEl.textContent = hexString;
+                colorNameEl.textContent = slimeName;
+
+                const totalRatio = (v1 + v2 + v3) / 300;
+                const fillHeight = 55 + Math.round(totalRatio * 35);
+                liquidFill.style.height = `${fillHeight}%`;
+
+                // 現在の状態を保持
+                currentSlimeState = {
+                    name: slimeName,
+                    hex: hexString,
+                    rgb: rgbString,
+                    v1, v2, v3,
+                    mode: mixMode
+                };
+            }
+
+            // --- モード切替 UI更新 ---
+            function setMixMode(targetMode, silent = false) {
+                if (mixMode === targetMode) return;
+                mixMode = targetMode;
+
+                if (mixMode === 'RGB') {
+                    modeBadge.textContent = '光の三原色(RGB)モード';
+                    toggleModeText.textContent = '絵の具(CMY)へ';
+                    sliderLabel1.textContent = 'レッド (赤の光)';
+                    sliderLabel2.textContent = 'グリーン (緑の光)';
+                    sliderLabel3.textContent = 'ブルー (青の光)';
+                    btnLabel1.textContent = 'レッド';
+                    btnLabel2.textContent = 'グリーン';
+                    btnLabel3.textContent = 'ブルー';
+
+                    const btn2 = dropBtns[1];
+                    btn2.className = 'drop-btn flex items-center justify-center gap-1.5 p-2 rounded-xl bg-emerald-950/50 border border-emerald-500/40 hover:bg-emerald-900/60 active:scale-95 transition';
+                    btn2.querySelector('span:first-child').className = 'w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                    btnLabel2.className = 'text-xs font-bold text-emerald-200';
+
+                    sliderLabel2.className = 'text-emerald-400';
+                    val2Text.className = 'font-cyber text-xs text-emerald-300';
+                    slider2.className = 'w-full text-emerald-400 bg-emerald-950 border border-emerald-500/30';
+                } else {
+                    modeBadge.textContent = '絵の具(CMY)モード';
+                    toggleModeText.textContent = '光の三原色(RGB)へ';
+                    sliderLabel1.textContent = 'マゼンタ (赤系)';
+                    sliderLabel2.textContent = 'イエロー (黄系)';
+                    sliderLabel3.textContent = 'シアン (青系)';
+                    btnLabel1.textContent = 'マゼンタ';
+                    btnLabel2.textContent = 'イエロー';
+                    btnLabel3.textContent = 'シアン';
+
+                    const btn2 = dropBtns[1];
+                    btn2.className = 'drop-btn flex items-center justify-center gap-1.5 p-2 rounded-xl bg-amber-950/50 border border-amber-500/40 hover:bg-amber-900/60 active:scale-95 transition';
+                    btn2.querySelector('span:first-child').className = 'w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]';
+                    btnLabel2.className = 'text-xs font-bold text-amber-200';
+
+                    sliderLabel2.className = 'text-amber-400';
+                    val2Text.className = 'font-cyber text-xs text-amber-300';
+                    slider2.className = 'w-full text-amber-400 bg-amber-950 border border-amber-500/30';
+                }
+
+                if (!silent) triggerSlimeBoing(true);
+                updateColor();
+            }
+
+            // --- おもしろ実験プリセット適用 ---
+            const presets = {
+                melon:      { mode: 'CMY', v1: 5,  v2: 65, v3: 75, label: 'メロンソーダ配合' },
+                sunset:     { mode: 'CMY', v1: 55, v2: 85, v3: 0,  label: 'ゆうやけ配合' },
+                galaxy:     { mode: 'RGB', v1: 45, v2: 10, v3: 85, label: 'うちゅう配合' },
+                strawberry: { mode: 'CMY', v1: 35, v2: 15, v3: 0,  label: 'いちごみるく配合' },
+                gold:       { mode: 'RGB', v1: 95, v2: 80, v3: 15, label: '黄金スライム配合' },
+                deepsea:    { mode: 'CMY', v1: 75, v2: 35, v3: 90, label: 'しんかい配合' }
+            };
+
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.getAttribute('data-preset');
+                    const p = presets[key];
+                    if (!p) return;
+
+                    playSound('preset');
+                    setMixMode(p.mode, true);
+                    slider1.value = p.v1;
+                    slider2.value = p.v2;
+                    slider3.value = p.v3;
+                    updateColor();
+                    triggerSlimeBoing(false);
+                    showToast(`⚡「${p.label}」を調合しました！`);
+                });
+            });
+
+            // --- 発見メモ（研究ログ）機能 ---
+            function renderMemos() {
+                memoCount.textContent = discoveredMemos.length;
+                if (discoveredMemos.length === 0) {
+                    memoList.innerHTML = `
+                        <div class="col-span-2 text-center py-3 text-[11px] text-slate-500">
+                            「📝 記録」を押すと発見した色を保存できます！
+                        </div>
+                    `;
+                    return;
+                }
+
+                memoList.innerHTML = discoveredMemos.map((item, idx) => `
+                    <button data-memo-idx="${idx}" class="memo-item flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700/90 border border-sky-500/20 rounded-lg p-1.5 text-left transition active:scale-95 group" title="クリックで再現">
+                        <span class="w-4 h-4 rounded-md shrink-0 border border-white/40" style="background-color: ${item.rgb};"></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[10px] font-bold text-slate-200 truncate group-hover:text-sky-300">${item.name}</p>
+                            <p class="text-[9px] font-cyber text-slate-400">${item.mode} ${item.v1}/${item.v2}/${item.v3}</p>
+                        </div>
+                    </button>
+                `).join('');
+
+                // メモクリックでその色を再現
+                document.querySelectorAll('.memo-item').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const idx = parseInt(el.getAttribute('data-memo-idx'), 10);
+                        const saved = discoveredMemos[idx];
+                        if (!saved) return;
+                        playSound('preset');
+                        setMixMode(saved.mode, true);
+                        slider1.value = saved.v1;
+                        slider2.value = saved.v2;
+                        slider3.value = saved.v3;
+                        updateColor();
+                        triggerSlimeBoing(false);
+                        showToast(`🔬 記録「${saved.name}」を再現！`);
+                    });
+                });
+            }
+
+            recordMemoBtn.addEventListener('click', () => {
+                // 同じHEXとモードの組み合わせが直近にあれば重複通知
+                const exists = discoveredMemos.some(m => m.hex === currentSlimeState.hex && m.mode === currentSlimeState.mode);
+                if (exists) {
+                    playSound('click');
+                    showToast('💡 その色はすでに発見メモに記録済みです！');
+                    return;
+                }
+
+                if (discoveredMemos.length >= 8) {
+                    discoveredMemos.pop(); // 古いものを1つ押し出す
+                }
+                discoveredMemos.unshift({ ...currentSlimeState });
+                playSound('record');
+                renderMemos();
+                showToast(`📝「${currentSlimeState.name}」を発見メモに記録！`);
+            });
+
+            clearMemoBtn.addEventListener('click', () => {
+                if (discoveredMemos.length === 0) return;
+                discoveredMemos = [];
+                playSound('click');
+                renderMemos();
+                showToast('🗑️ 発見メモをクリアしました');
+            });
+
+            // --- イベントリスナー ---
+            let sliderTick = 0;
+            [slider1, slider2, slider3].forEach(slider => {
+                slider.addEventListener('input', () => {
+                    updateColor();
+                    sliderTick++;
+                    if (sliderTick % 6 === 0) playSound('click');
+                });
+                slider.addEventListener('change', () => triggerSlimeBoing(true));
+            });
+
+            dropBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const type = btn.getAttribute('data-drop');
+                    let dropHex = '#ffffff';
+
+                    if (type === 'red') {
+                        slider1.value = Math.min(100, parseInt(slider1.value) + 20);
+                        dropHex = '#f43f5e';
+                    } else if (type === 'yellow') {
+                        slider2.value = Math.min(100, parseInt(slider2.value) + 20);
+                        dropHex = mixMode === 'CMY' ? '#fbbf24' : '#34d399';
+                    } else if (type === 'blue') {
+                        slider3.value = Math.min(100, parseInt(slider3.value) + 20);
+                        dropHex = '#22d3ee';
+                    } else if (type === 'random') {
+                        slider1.value = Math.floor(Math.random() * 101);
+                        slider2.value = Math.floor(Math.random() * 101);
+                        slider3.value = Math.floor(Math.random() * 101);
+                        dropHex = '#c084fc';
+                    }
+
+                    dropVisualEffect(dropHex);
+                    setTimeout(updateColor, 320);
+                });
+            });
+
+            resetBtn.addEventListener('click', () => {
+                slider1.value = 0;
+                slider2.value = 0;
+                slider3.value = 0;
+                triggerSlimeBoing(true);
+                updateColor();
+                showToast('🧪 培養カプセルをリセットしました');
+            });
+
+            toggleModeBtn.addEventListener('click', () => {
+                setMixMode(mixMode === 'CMY' ? 'RGB' : 'CMY');
+            });
+
+            soundToggleBtn.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+                soundText.textContent = soundEnabled ? '音ON' : '音OFF';
+                if (soundEnabled) playSound('record');
+            });
+
+            slimeChar.addEventListener('click', () => triggerSlimeBoing(true));
+
+            // 初期描画
+            updateColor();
+        });
+    </script>
+
+<script>
+(function () {
+  function setupFitStage() {
+    if (document.getElementById('hmc-fit-stage')) return;
+    document.body.classList.remove('min-h-screen', 'lg:h-screen', 'h-screen', 'py-4', 'sm:py-8', 'py-2', 'sm:py-3', 'px-3', 'sm:px-6', 'sm:px-5', 'p-3', 'sm:p-6', 'p-2', 'sm:p-4');
+    const stage = document.createElement('div');
+    stage.id = 'hmc-fit-stage';
+    const children = Array.from(document.body.childNodes);
+    for (const node of children) {
+      if (node.nodeType === 1) {
+        const tag = node.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE') continue;
+        const cls = String(node.className || '');
+        const id = node.id || '';
+        if (cls.includes('fixed') || id.includes('modal') || id.includes('toast') || id === 'confetti-canvas') continue;
+      }
+      stage.appendChild(node);
+    }
+    document.body.insertBefore(stage, document.body.firstChild);
+    // Keep result-modal / preview-modal nicely scaled inside small frames if opened
+    document.querySelectorAll('#result-modal > div, #preview-modal > div').forEach((card) => {
+      card.style.maxHeight = '92vh';
+      card.style.overflow = 'hidden';
+    });
+  }
+
+  function fitStage() {
+    const stage = document.getElementById('hmc-fit-stage');
+    if (!stage) return;
+    stage.style.transform = 'none';
+    const vw = window.innerWidth - 10;
+    const vh = window.innerHeight - 10;
+    const w = Math.max(stage.scrollWidth, stage.offsetWidth, 880);
+    const h = Math.max(stage.scrollHeight, stage.offsetHeight, 300);
+    const scale = Math.min(vw / w, vh / h, 1);
+    stage.style.transform = scale < 0.995 ? 'scale(' + scale.toFixed(4) + ')' : 'none';
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setupFitStage();
+    setTimeout(fitStage, 40);
+    setTimeout(fitStage, 250);
+    setTimeout(fitStage, 700);
+  });
+  window.addEventListener('load', () => {
+    setupFitStage();
+    setTimeout(fitStage, 60);
+    setTimeout(fitStage, 450);
+    setTimeout(fitStage, 1000);
+  });
+  window.addEventListener('resize', fitStage);
+
+  let hmcAuto = true;
+  document.addEventListener('pointerdown', (e) => { if (e.isTrusted) hmcAuto = false; }, true);
+  
+        const seq = [
+          () => document.querySelector('[data-preset="melon"]')?.click(),
+          () => document.getElementById('recordMemoBtn')?.click(),
+          () => document.querySelector('[data-preset="galaxy"]')?.click(),
+          () => document.getElementById('recordMemoBtn')?.click(),
+          () => document.querySelector('[data-preset="sunset"]')?.click(),
+          () => document.querySelector('[data-drop="red"]')?.click(),
+          () => document.getElementById('toggleModeBtn')?.click(),
+          () => document.querySelector('[data-preset="deepsea"]')?.click(),
+        ];
+        let i = 0;
+        const runStep = () => {
+          if (!hmcAuto) return;
+          try { seq[i % seq.length](); fitStage(); } catch {}
+          i++;
+        };
+        setTimeout(() => { runStep(); setInterval(runStep, 1800); }, 750);
+      
+})();
+</script>
+
+</body>
+</html>

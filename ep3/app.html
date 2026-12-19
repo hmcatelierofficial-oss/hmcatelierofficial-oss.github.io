@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ちびロボのキラキラ万華鏡・万華鏡アート工房</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; width: 100%; overflow: hidden; }
+  body {
+    font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', sans-serif;
+    background: linear-gradient(155deg, #ede9fe 0%, #fce7f3 50%, #fef9c3 100%);
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: 8px; gap: 6px; color: #0f172a; user-select: none;
+  }
+  .topbar {
+    width: 100%; max-width: 560px; flex-shrink: 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.95); border: 3px solid #8b5cf6;
+    border-radius: 14px; padding: 6px 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill {
+    flex-shrink: 0; background: linear-gradient(90deg,#8b5cf6,#ec4899);
+    color: #fff; font-weight: 800; font-size: 12px;
+    padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .main-stage {
+    width: 100%; max-width: 560px; flex: 1; min-height: 0;
+    background: rgba(255,255,255,0.92); border: 3px solid #fff; border-radius: 18px;
+    box-shadow: 0 8px 20px rgba(15,23,42,0.08);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 10px; gap: 6px; position: relative; overflow: hidden;
+  }
+  .footer {
+    width: 100%; max-width: 560px; flex-shrink: 0;
+    display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #475569; font-weight: 700;
+  }
+  .demo-btn {
+    border: none; background: #0ea5e9; color: #fff; font-weight: 800;
+    padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 11px;
+  }
+  .sparkle {
+    position: absolute; font-size: 22px; pointer-events: none; z-index: 30;
+    animation: rise 0.8s ease-out forwards;
+  }
+  @keyframes rise { from { opacity: 1; transform: translateY(0) scale(0.8); } to { opacity: 0; transform: translateY(-55px) scale(1.4); } }
+  
+        #artCanvas { width: 100%; flex: 1; min-height: 180px; border-radius: 14px; background: #0f172a; border: 3px solid #38bdf8; cursor: crosshair; display: block; }
+        .palette { display: flex; gap: 6px; width: 100%; justify-content: center; flex-wrap: wrap; }
+        .pal-btn { border: 2px solid #fff; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 800; color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+      
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">🚀 🤖 ちびロボのキラキラ万華鏡・万華鏡アート工房 DX</div>
+    <div class="pill" id="topPill">✨ DXモード</div>
+  </div>
+  <div class="main-stage" id="stage">
+    
+        <canvas id="artCanvas" width="480" height="300"></canvas>
+        <div class="palette">
+          <button class="pal-btn" style="background:#f472b6;" data-c="#f472b6">🩷 ピンク</button>
+          <button class="pal-btn" style="background:#38bdf8;" data-c="#38bdf8">🩵 みずいろ</button>
+          <button class="pal-btn" style="background:#facc15;color:#713f12;" data-c="#facc15">⭐ きいろ</button>
+          <button class="pal-btn" style="background:linear-gradient(90deg,#f43f5e,#facc15,#22c55e,#38bdf8,#a855f7);" data-c="rainbow">🌈 レインボー</button>
+          <button class="pal-btn" style="background:#475569;" id="clearBtn">🧹 クリア</button>
+        </div>
+      
+  </div>
+  <div class="footer">
+    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:68%;">📖 ちびロボモチーフの色と星で「キラキラ万華鏡」のキラキラ対称アートを描こう！</span>
+    <button class="demo-btn" id="demoBtn">🤖 自動デモ: ON</button>
+  </div>
+<script>
+  let autoDemo = true;
+  const stageEl = document.getElementById('stage');
+  const demoBtn = document.getElementById('demoBtn');
+  demoBtn.addEventListener('click', () => {
+    autoDemo = !autoDemo;
+    demoBtn.textContent = autoDemo ? '🤖 自動デモ: ON' : '👆 じぶんで操作';
+  });
+  function burst(sym) {
+    for (let i = 0; i < 6; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.textContent = i % 2 === 0 ? '✨' : (sym || "🤖");
+      s.style.left = (15 + Math.random() * 70) + '%';
+      s.style.top = (30 + Math.random() * 35) + '%';
+      stageEl.appendChild(s);
+      setTimeout(() => s.remove(), 820);
+    }
+  }
+  
+        const cv = document.getElementById('artCanvas');
+        const ctx = cv.getContext('2d');
+        const isUp = true;
+        const slices = isUp ? 12 : 6;
+        let colorMode = isUp ? 'rainbow' : '#f472b6';
+        let hue = 0;
+        let t = 0;
+        let drawing = false;
+        let last = null;
+        function clearCanvas() {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, cv.width, cv.height);
+        }
+        function drawSym(x1, y1, x2, y2) {
+          const cx = cv.width / 2;
+          const cy = cv.height / 2;
+          hue = (hue + 5) % 360;
+          const stroke = colorMode === 'rainbow' ? 'hsl(' + hue + ',95%,65%)' : colorMode;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = isUp ? 3.5 : 3;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < slices; i++) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((Math.PI * 2 * i) / slices);
+            ctx.beginPath();
+            ctx.moveTo(x1 - cx, y1 - cy);
+            ctx.lineTo(x2 - cx, y2 - cy);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        function getPos(e) {
+          const r = cv.getBoundingClientRect();
+          return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+        }
+        cv.addEventListener('mousedown', (e) => { drawing = true; last = getPos(e); });
+        cv.addEventListener('mousemove', (e) => { if (!drawing) return; const p = getPos(e); drawSym(last.x, last.y, p.x, p.y); last = p; });
+        window.addEventListener('mouseup', () => { drawing = false; last = null; });
+        document.querySelectorAll('.pal-btn[data-c]').forEach((b) => b.addEventListener('click', () => {
+          colorMode = b.dataset.c;
+          document.getElementById('topPill').textContent = '🎨 ' + b.textContent;
+        }));
+        document.getElementById('clearBtn').addEventListener('click', clearCanvas);
+        clearCanvas();
+        // 自動万華鏡ショー（読み込み直後からキラキラ模様を描く）
+        let prevDemo = null;
+        setInterval(() => {
+          if (!autoDemo) return;
+          t += 0.14;
+          const cx = cv.width / 2;
+          const cy = cv.height / 2;
+          const rad = 28 + Math.sin(t * 0.7) * 85;
+          const x = cx + Math.cos(t) * rad;
+          const y = cy + Math.sin(t * 1.3) * rad;
+          if (prevDemo) drawSym(prevDemo.x, prevDemo.y, x, y);
+          prevDemo = { x, y };
+          if (t > 24) { t = 0; prevDemo = null; clearCanvas(); }
+        }, 70);
+      
+</script>
+</body>
+</html>

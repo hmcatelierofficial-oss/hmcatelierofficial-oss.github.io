@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宇宙船の太陽系博物館ガイドDX</title>
+    <!-- Tailwind CSSの読み込み -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts（子ども向けに丸みのある読みやすいフォント） -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js（効果音用） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        /* 全体のフォント設定 */
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #070b14;
+            color: #ffffff;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 宇宙船のコックピット枠（DX版ゴールド＆シアンアクセント） */
+        .spaceship-cockpit {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 3px solid #38bdf8;
+            box-shadow: 0 0 35px rgba(56, 189, 248, 0.25), inset 0 0 20px rgba(0, 0, 0, 0.85);
+        }
+
+        /* 観察窓（キャンバスエリア）のスタイル */
+        .observation-window {
+            background: radial-gradient(circle at center, #111827 0%, #030712 100%);
+            border: 3px solid #475569;
+            box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.95);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 観察窓のガラス反射エフェクト */
+        .window-reflection {
+            background: linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 40%);
+            pointer-events: none;
+        }
+
+        /* 固定された押しやすい惑星ボタン（位置・サイズ不動） */
+        .planet-btn {
+            transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .planet-btn.active {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+        }
+
+        .planet-btn:not(.active) {
+            background-color: #1e293b;
+            border-color: #334155;
+        }
+
+        .planet-btn:not(.active):hover {
+            background-color: #293548;
+            border-color: #64748b;
+        }
+
+        /* クイズ選択肢ボタン（固定） */
+        .quiz-opt-btn {
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .quiz-opt-btn:hover:not(:disabled) {
+            background-color: #334155;
+            border-color: #38bdf8;
+        }
+
+        /* スクロールバー装飾 */
+        .info-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .info-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 4px;
+        }
+        .info-scroll::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+    
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            overflow: hidden !important;
+        }
+        .spaceship-cockpit {
+            transform-origin: center center;
+        }
+  
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-1.5 sm:p-3">
+
+    <!-- 宇宙船メインフレーム（1画面にスッキリ収まるコンパクト＆高密度設計） -->
+    <div class="spaceship-cockpit w-full max-w-2xl rounded-3xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
+
+        <!-- 1. ヘッダー＆発見スタンプ帳バー（固定表示） -->
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-2">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+                        <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+                        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+                        <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-extrabold text-sky-300 tracking-tight">たいようけい はくぶつかんガイド</h1>
+                        <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-amber-400 text-slate-950 rounded">DX</span>
+                    </div>
+                    <!-- 発見スタンプ帳（8つの星スロット） -->
+                    <div class="flex items-center gap-1 mt-0.5" title="はっけんスタンプちょう">
+                        <span class="text-[10px] font-bold text-slate-400 mr-0.5">スタンプ:</span>
+                        <div id="stampSlots" class="flex items-center gap-1"></div>
+                        <span id="stampCountText" class="text-[10px] font-extrabold text-amber-300 ml-1">1/8</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右上コントロールボタン群（固定） -->
+            <div class="flex items-center gap-1.5">
+                <!-- ひみつのクイズ切り替えボタン -->
+                <button id="quizToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 border-2 border-amber-200 text-slate-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-sm">
+                    <span>❓</span>
+                    <span id="quizToggleText">ひみつクイズ</span>
+                </button>
+                <!-- 音声ON/OFFボタン -->
+                <button id="soundToggle" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border-2 border-slate-600 text-xs font-bold text-slate-200 flex items-center gap-1 cursor-pointer" aria-label="おとのきりかえ">
+                    <span id="soundIcon">🔊</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. 動くイラスト表示エリア（宇宙船の観察窓） -->
+        <div class="observation-window w-full h-44 sm:h-52 rounded-2xl relative">
+            <canvas id="spaceCanvas" class="w-full h-full block"></canvas>
+            <div class="window-reflection absolute inset-0 rounded-2xl"></div>
+
+            <!-- 左上モニター表示 -->
+            <div class="absolute top-2.5 left-3 bg-slate-900/85 border border-sky-500/50 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-sky-300 pointer-events-none flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="monitorLabel">かんさつモニター：ちきゅう</span>
+            </div>
+
+            <!-- 右上発見済みバッジ（固定位置） -->
+            <div id="discoveredBadge" class="absolute top-2.5 right-3 bg-amber-400/95 text-slate-950 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none shadow">
+                ★ はっけんずみ！
+            </div>
+        </div>
+
+        <!-- 3. 情報・クイズ切り替えエリア（高さ完全固定でガタつかない設計） -->
+        <section class="bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-3 h-36 sm:h-36 flex flex-col justify-between relative">
+
+            <!-- 【モードA：図鑑ガイド解説】 -->
+            <div id="guideView" class="h-full flex flex-col justify-between">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span id="planetOrderBadge" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-sky-400 text-slate-950">たいようから 3ばんめ</span>
+                        <h2 id="planetName" class="text-base sm:text-lg font-extrabold text-white">ちきゅう（地球）</h2>
+                    </div>
+                    <span id="planetSub" class="text-xs font-bold text-sky-400 hidden sm:inline">みずと いのちの ほし</span>
+                </div>
+
+                <div class="info-scroll overflow-y-auto pr-1 flex-1 flex items-center pt-1">
+                    <p id="planetFact" class="text-xs sm:text-sm leading-relaxed text-slate-100 font-medium">
+                        ぼくたちが すんでいる ほしだよ！ うちゅうから みると うみの「あお」と くもの「しろ」が とっても きれいに みえるんだ。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 【モードB：ひみつの3択ミニクイズ】（初期は非表示・同じ枠内で切り替え） -->
+            <div id="quizView" class="h-full hidden flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-400 text-slate-950 shrink-0">ひみつクイズ</span>
+                    <p id="quizQuestion" class="text-xs sm:text-sm font-extrabold text-white flex-1 truncate">
+                        Q. たいようけいで いちばん おおきい わくせいは どれ？
+                    </p>
+                    <span id="quizFeedback" class="text-xs font-extrabold text-amber-300 shrink-0"></span>
+                </div>
+
+                <!-- 3択ボタン（横並び3つ固定・押しやすいサイズ） -->
+                <div id="quizOptions" class="grid grid-cols-3 gap-2 pt-1.5 flex-1">
+                    <button type="button" class="quiz-opt-btn rounded-xl bg-slate-800 border-2 border-slate-600 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center p-1 cursor-pointer">
+                        もくせい
+                    </button>
+                    <button type="button" class="quiz-opt-btn rounded-xl bg-slate-800 border-2 border-slate-600 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center p-1 cursor-pointer">
+                        ちきゅう
+                    </button>
+                    <button type="button" class="quiz-opt-btn rounded-xl bg-slate-800 border-2 border-slate-600 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center p-1 cursor-pointer">
+                        すいせい
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 4. 太陽系の8つの惑星ボタン（4列×2段の完全固定グリッド・押しやすく整列） -->
+        <nav aria-label="8つのわくせいせんたく" class="grid grid-cols-4 gap-2">
+            <!-- 1. 水星 -->
+            <button type="button" data-planet="mercury" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-stone-500 to-stone-300 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">すいせい</span>
+            </button>
+
+            <!-- 2. 金星 -->
+            <button type="button" data-planet="venus" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-200 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">きんせい</span>
+            </button>
+
+            <!-- 3. 地球 -->
+            <button type="button" data-planet="earth" class="planet-btn active py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-blue-600 via-sky-400 to-emerald-400 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">ちきゅう</span>
+            </button>
+
+            <!-- 4. 火星 -->
+            <button type="button" data-planet="mars" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-red-700 to-orange-400 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">かせい</span>
+            </button>
+
+            <!-- 5. 木星 -->
+            <button type="button" data-planet="jupiter" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-b from-amber-200 via-orange-400 to-amber-700 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">もくせい</span>
+            </button>
+
+            <!-- 6. 土星 -->
+            <button type="button" data-planet="saturn" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-200 shadow-inner relative flex items-center justify-center">
+                    <div class="w-9 h-1.5 border border-amber-200/90 rounded-full -rotate-12"></div>
+                </div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">どせい</span>
+            </button>
+
+            <!-- 7. 天王星 -->
+            <button type="button" data-planet="uranus" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-cyan-500 to-teal-200 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">てんのうせい</span>
+            </button>
+
+            <!-- 8. 海王星 -->
+            <button type="button" data-planet="neptune" class="planet-btn py-2 px-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer relative">
+                <span class="stamp-dot hidden absolute top-1 right-1 text-[10px] text-amber-300">★</span>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-700 to-blue-400 shadow-inner"></div>
+                <span class="text-xs sm:text-sm font-extrabold text-white leading-tight">かいおうせい</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <script>
+        /**
+太陽系8惑星マスターデータ
+         */
+        const PLANETS_ORDER = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+
+        const PLANET_DATA = {
+            mercury: {
+                shortName: "すいせい",
+                name: "すいせい（水星）",
+                order: "たいようから 1ばんめ",
+                sub: "いちばん ちいさな わくせい",
+                badgeColor: "bg-stone-300 text-slate-950",
+                note: "C5",
+                fact: "たいように いちばん ちかい わくせい！ おひるは 400ど いじょうに あつくなり、よるは マイナス170どまで さむくなるんだ。"
+            },
+            venus: {
+                shortName: "きんせい",
+                name: "きんせい（金星）",
+                order: "たいようから 2ばんめ",
+                sub: "ぴかぴか よいのみょうじょう",
+                badgeColor: "bg-amber-300 text-slate-950",
+                note: "D5",
+                fact: "ぶあつい くもに おおわれていて、たいようの ひかりを はんしゃするから ゆうがたの そらで いちばん あかるく かがやくよ！"
+            },
+            earth: {
+                shortName: "ちきゅう",
+                name: "ちきゅう（地球）",
+                order: "たいようから 3ばんめ",
+                sub: "みずと いのちの ほし",
+                badgeColor: "bg-sky-400 text-slate-950",
+                note: "E5",
+                fact: "ぼくたちが すんでいる ほしだよ！ うちゅうから みると うみの「あお」と くもの「しろ」が とっても きれいに みえるんだ。"
+            },
+            mars: {
+                shortName: "かせい",
+                name: "かせい（火星）",
+                order: "たいようから 4ばんめ",
+                sub: "あかくて さむい ほし",
+                badgeColor: "bg-red-400 text-slate-950",
+                note: "F5",
+                fact: "じめんに「てつ」が たくさん ふくまれていて、さびて あかく みえるよ！ たいようけいで いちばん おおきな かざんが あるんだ。"
+            },
+            jupiter: {
+                shortName: "もくせい",
+                name: "もくせい（木星）",
+                order: "たいようから 5ばんめ",
+                sub: "たいようけい さいだいの ほし",
+                badgeColor: "bg-orange-300 text-slate-950",
+                note: "G5",
+                fact: "たいようけいで いちばん おおきな わくせい！ しましまもようと、ちきゅうが 2こ はいる おおきな あかい うず「だいせきはん」があるよ。"
+            },
+            saturn: {
+                shortName: "どせい",
+                name: "どせい（土星）",
+                order: "たいようから 6ばんめ",
+                sub: "おおきな わっかの ほし",
+                badgeColor: "bg-yellow-300 text-slate-950",
+                note: "A5",
+                fact: "おおきな わっかが とっても おしゃれ！ この わっかは、こおりや いわの つぶが たくさん あつまって できているんだよ。"
+            },
+            uranus: {
+                shortName: "てんのうせい",
+                name: "てんのうせい（天王星）",
+                order: "たいようから 7ばんめ",
+                sub: "よこだおしで まわる ほし",
+                badgeColor: "bg-cyan-300 text-slate-950",
+                note: "B5",
+                fact: "きれいな あおみどりいろの こおりの わくせい！ ほかの ほしと ちがって、よこに ゴロンと ねころんだ まま まわっているよ。"
+            },
+            neptune: {
+                shortName: "かいおうせい",
+                name: "かいおうせい（海王星）",
+                order: "たいようから 8ばんめ",
+                sub: "あらしが ふく あおい ほし",
+                badgeColor: "bg-indigo-300 text-slate-950",
+                note: "C6",
+                fact: "たいようから いちばん とおい わくせい！ じそく 2000キロもの ものすごい 強風（きょうふう）が ふきあれているんだ。"
+            }
+        };
+
+        /**
+ひみつの3択ミニクイズ問題集
+         */
+        const QUIZ_LIST = [
+            {
+                q: "たいようけいで いちばん おおきい わくせいは どれ？",
+                options: ["もくせい", "ちきゅう", "すいせい"],
+                answerIndex: 0,
+                targetPlanet: "jupiter"
+            },
+            {
+                q: "よこに ゴロンと ねころんで まわっている ほしは？",
+                options: ["かせい", "てんのうせい", "きんせい"],
+                answerIndex: 1,
+                targetPlanet: "uranus"
+            },
+            {
+                q: "こおりや いわで できた おおきな わっかが あるのは？",
+                options: ["どせい", "すいせい", "ちきゅう"],
+                answerIndex: 0,
+                targetPlanet: "saturn"
+            },
+            {
+                q: "たいように いちばん ちかい わくせいは どれ？",
+                options: ["かいおうせい", "もくせい", "すいせい"],
+                answerIndex: 2,
+                targetPlanet: "mercury"
+            },
+            {
+                q: "じめんの てつが さびて あかく みえる ほしは？",
+                options: ["きんせい", "かせい", "てんのうせい"],
+                answerIndex: 1,
+                targetPlanet: "mars"
+            },
+            {
+                q: "ゆうがたの そらで いちばん あかるく かがやくのは？",
+                options: ["きんせい", "どせい", "かいおうせい"],
+                answerIndex: 0,
+                targetPlanet: "venus"
+            },
+            {
+                q: "たいようから いちばん とおい わくせいは どれ？",
+                options: ["ちきゅう", "かいおうせい", "かせい"],
+                answerIndex: 1,
+                targetPlanet: "neptune"
+            }
+        ];
+
+        // アプリ状態
+        let currentPlanet = 'earth';
+        let discoveredSet = new Set(['earth']); // 発見スタンプ帳
+        let isSoundOn = true;
+        let isQuizMode = false;
+        let currentQuizIndex = 0;
+        let synth = null;
+
+        // DOM要素
+        const canvas = document.getElementById('spaceCanvas');
+        const ctx = canvas.getContext('2d');
+        const planetButtons = document.querySelectorAll('.planet-btn');
+        const monitorLabelEl = document.getElementById('monitorLabel');
+        const discoveredBadgeEl = document.getElementById('discoveredBadge');
+        const planetNameEl = document.getElementById('planetName');
+        const planetSubEl = document.getElementById('planetSub');
+        const planetOrderBadgeEl = document.getElementById('planetOrderBadge');
+        const planetFactEl = document.getElementById('planetFact');
+        const stampSlotsEl = document.getElementById('stampSlots');
+        const stampCountTextEl = document.getElementById('stampCountText');
+        const soundToggleBtn = document.getElementById('soundToggle');
+        const soundIconEl = document.getElementById('soundIcon');
+        const quizToggleBtn = document.getElementById('quizToggleBtn');
+        const quizToggleTextEl = document.getElementById('quizToggleText');
+        const guideViewEl = document.getElementById('guideView');
+        const quizViewEl = document.getElementById('quizView');
+        const quizQuestionEl = document.getElementById('quizQuestion');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const quizFeedbackEl = document.getElementById('quizFeedback');
+
+        // 背景の星空
+        const stars = Array.from({ length: 45 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            size: Math.random() * 1.8 + 0.8,
+            phase: Math.random() * Math.PI * 2
+        }));
+
+        /**
+Tone.js 効果音再生（選択音・スタンプ音・正解音・不正解音）
+         */
+        function playSound(type, note = 'C5') {
+            if (!isSoundOn) return;
+            try {
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.25 }
+                    }).toDestination();
+                    synth.volume.value = -8;
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+
+                const now = Tone.now();
+                if (type === 'select') {
+                    synth.triggerAttackRelease(note, '16n', now);
+                } else if (type === 'stamp') {
+                    // 新発見ファンファーレ！
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.24);
+                } else if (type === 'correct') {
+                    // クイズ正解ピンポン音
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.1);
+                } else if (type === 'wrong') {
+                    // クイズブブー音
+                    synth.triggerAttackRelease('F3', '8n', now);
+                }
+            } catch (e) {
+                console.warn('Audio skipped:', e);
+            }
+        }
+
+        /**
+発見スタンプ帳のUI更新
+         */
+        function updateStampUI() {
+            stampSlotsEl.innerHTML = '';
+            PLANETS_ORDER.forEach(key => {
+                const isFound = discoveredSet.has(key);
+                const slot = document.createElement('span');
+                slot.className = `w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold border ${
+                    isFound
+                        ? 'bg-amber-400 border-amber-200 text-slate-950 shadow-sm'
+                        : 'bg-slate-800 border-slate-600 text-slate-500'
+                }`;
+                slot.textContent = isFound ? '★' : '・';
+                slot.title = PLANET_DATA[key].shortName;
+                stampSlotsEl.appendChild(slot);
+            });
+
+            const count = discoveredSet.size;
+            stampCountTextEl.textContent = count === 8 ? '8/8 コンプリート!🎉' : `${count}/8`;
+
+            // 各惑星ボタンの右上の星マーク更新
+            planetButtons.forEach(btn => {
+                const dot = btn.querySelector('.stamp-dot');
+                if (dot) {
+                    if (discoveredSet.has(btn.dataset.planet)) {
+                        dot.classList.remove('hidden');
+                    } else {
+                        dot.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        /**
+惑星切り替え処理（レイアウト固定・位置不動）
+         */
+        function selectPlanet(planetKey) {
+            if (!PLANET_DATA[planetKey]) return;
+            currentPlanet = planetKey;
+            const data = PLANET_DATA[planetKey];
+
+            // ボタンのアクティブ状態更新
+            planetButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.planet === planetKey);
+            });
+
+            // テキストとモニターラベル更新
+            monitorLabelEl.textContent = `かんさつモニター：${data.shortName}`;
+            planetNameEl.textContent = data.name;
+            planetSubEl.textContent = data.sub;
+            planetOrderBadgeEl.textContent = data.order;
+            planetOrderBadgeEl.className = `px-2 py-0.5 rounded-md text-[11px] font-extrabold ${data.badgeColor}`;
+            planetFactEl.textContent = data.fact;
+
+            // スタンプ帳チェック（初発見ならスタンプ音！）
+            if (!discoveredSet.has(planetKey)) {
+                discoveredSet.add(planetKey);
+                discoveredBadgeEl.textContent = '✨ 新はっけんスタンプ！';
+                playSound('stamp');
+            } else {
+                discoveredBadgeEl.textContent = '★ はっけんずみ！';
+                playSound('select', data.note);
+            }
+            updateStampUI();
+        }
+
+        /**
+クイズモードの表示・問題セット
+         */
+        function loadQuiz(index) {
+            currentQuizIndex = index % QUIZ_LIST.length;
+            const item = QUIZ_LIST[currentQuizIndex];
+            quizQuestionEl.textContent = `Q. ${item.q}`;
+            quizFeedbackEl.textContent = '';
+
+            const buttons = quizOptionsEl.querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = false;
+                btn.textContent = item.options[idx];
+                btn.className = 'quiz-opt-btn rounded-xl bg-slate-800 border-2 border-slate-600 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center p-1 cursor-pointer';
+
+                btn.onclick = () => {
+                    if (idx === item.answerIndex) {
+                        // 正解！
+                        btn.className = 'quiz-opt-btn rounded-xl bg-emerald-600 border-2 border-emerald-300 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center p-1';
+                        quizFeedbackEl.textContent = '⭕ せいかい！';
+                        playSound('correct');
+                        // 正解の惑星をモニターに映す
+                        selectPlanet(item.targetPlanet);
+                        buttons.forEach(b => b.disabled = true);
+                        // 1.4秒後に次の問題へ自動移行
+                        setTimeout(() => {
+                            if (isQuizMode) loadQuiz(currentQuizIndex + 1);
+                        }, 1400);
+                    } else {
+                        // 不正解
+                        btn.className = 'quiz-opt-btn rounded-xl bg-rose-900/80 border-2 border-rose-500 text-xs sm:text-sm font-extrabold text-rose-200 flex items-center justify-center p-1';
+                        quizFeedbackEl.textContent = '❌ もういちど！';
+                        playSound('wrong');
+                        btn.disabled = true;
+                    }
+                };
+            });
+        }
+
+        /**
+キャンバスのリサイズ処理
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        /**
+8惑星の動くイラストアニメーションループ
+         */
+        let animationTime = 0;
+
+        function drawScene() {
+            const width = canvas.parentElement.clientWidth;
+            const height = canvas.parentElement.clientHeight;
+            animationTime += 0.022;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 背景のキラキラ星
+            stars.forEach(star => {
+                const alpha = 0.35 + 0.65 * Math.sin(animationTime * 2 + star.phase);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(star.x * width, star.y * height, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const cx = width / 2;
+            const cy = height / 2;
+            const r = Math.min(width, height) * 0.28;
+
+            switch (currentPlanet) {
+                case 'mercury': drawMercury(cx, cy, r * 0.78, animationTime); break;
+                case 'venus':   drawVenus(cx, cy, r * 0.92, animationTime); break;
+                case 'earth':   drawEarth(cx, cy, r * 0.95, animationTime); break;
+                case 'mars':    drawMars(cx, cy, r * 0.86, animationTime); break;
+                case 'jupiter': drawJupiter(cx, cy, r * 1.15, animationTime); break;
+                case 'saturn':  drawSaturn(cx, cy, r * 0.85, animationTime); break;
+                case 'uranus':  drawUranus(cx, cy, r * 0.92, animationTime); break;
+                case 'neptune': drawNeptune(cx, cy, r * 0.92, animationTime); break;
+            }
+
+            requestAnimationFrame(drawScene);
+        }
+
+        // 1. 水星（クレーターが自転＋熱い陽炎）
+        function drawMercury(x, y, r, t) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+            grad.addColorStop(0, '#e7e5e4');
+            grad.addColorStop(0.6, '#a8a29e');
+            grad.addColorStop(1, '#57534e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            const shift = ((t * 18) % (r * 2.4)) - r * 1.2;
+            ctx.fillStyle = 'rgba(68, 64, 60, 0.45)';
+            [
+                { dx: 0, dy: -0.2, cr: 0.22 },
+                { dx: 0.45, dy: 0.25, cr: 0.16 },
+                { dx: -0.4, dy: 0.15, cr: 0.18 }
+            ].forEach(c => {
+                ctx.beginPath();
+                ctx.arc(x + shift + c.dx * r, y + c.dy * r, r * c.cr, 0, Math.PI * 2);
+                ctx.arc(x + shift - r * 1.2 + c.dx * r, y + c.dy * r, r * c.cr, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        // 2. 金星（黄金の厚い雲がうねる）
+        function drawVenus(x, y, r, t) {
+            const glow = ctx.createRadialGradient(x, y, r * 0.85, x, y, r + 16);
+            glow.addColorStop(0, 'rgba(253, 224, 71, 0.45)');
+            glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(x, y, r + 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.55, '#f59e0b');
+            grad.addColorStop(1, '#b45309');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            const wave = Math.sin(t * 2) * 8;
+            ctx.fillStyle = 'rgba(254, 249, 195, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(x + wave, y - r * 0.25, r * 0.85, r * 0.16, 0.1, 0, Math.PI * 2);
+            ctx.ellipse(x - wave, y + r * 0.25, r * 0.8, r * 0.15, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 3. 地球（大陸・雲・まわる月）
+        function drawEarth(x, y, r, t) {
+            const gradAtmos = ctx.createRadialGradient(x, y, r * 0.9, x, y, r + 14);
+            gradAtmos.addColorStop(0, 'rgba(56, 189, 248, 0.5)');
+            gradAtmos.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = gradAtmos;
+            ctx.beginPath();
+            ctx.arc(x, y, r + 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            const gradSea = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.2, x, y, r);
+            gradSea.addColorStop(0, '#38bdf8');
+            gradSea.addColorStop(1, '#1d4ed8');
+            ctx.fillStyle = gradSea;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            const shift = ((t * 24) % (r * 2.4)) - r * 1.2;
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(x + shift, y - r * 0.2, r * 0.42, r * 0.28, 0.2, 0, Math.PI * 2);
+            ctx.ellipse(x + shift - r * 1.2, y + r * 0.22, r * 0.38, r * 0.24, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(x + shift + r * 1.2, y + r * 0.22, r * 0.38, r * 0.24, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            const cloudShift = ((t * 36) % (r * 2.6)) - r * 1.3;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.beginPath();
+            ctx.roundRect(x + cloudShift - 18, y - r * 0.42, 40, 8, 4);
+            ctx.roundRect(x - cloudShift - 14, y + r * 0.28, 44, 10, 5);
+            ctx.fill();
+            ctx.restore();
+
+            // 月
+            const moonAngle = t * 1.3;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(moonAngle) * (r + 26), y + Math.sin(moonAngle) * (r * 0.35), 6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 4. 火星（赤い大地＋探査機）
+        function drawMars(x, y, r, t) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            const gradMars = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+            gradMars.addColorStop(0, '#fb923c');
+            gradMars.addColorStop(0.6, '#dc2626');
+            gradMars.addColorStop(1, '#7f1d1d');
+            ctx.fillStyle = gradMars;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            const shift = ((t * 20) % (r * 2.4)) - r * 1.2;
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.45)';
+            ctx.beginPath();
+            ctx.arc(x + shift, y - r * 0.1, r * 0.2, 0, Math.PI * 2);
+            ctx.arc(x + shift - r * 1.2, y + r * 0.2, r * 0.18, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.beginPath();
+            ctx.ellipse(x, y - r * 0.92, r * 0.34, r * 0.11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 小さな探査UFO
+            const px = x + Math.sin(t * 1.6) * (r + 24);
+            const py = y - r * 0.45 + Math.cos(t * 3.2) * 5;
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 9, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 5. 木星（しま模様＋大赤斑の回転）
+        function drawJupiter(x, y, r, t) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            // しま模様
+            const stripes = [
+                { y: -0.65, h: 0.18, color: '#d97706' },
+                { y: -0.32, h: 0.22, color: '#b45309' },
+                { y: 0.05,  h: 0.2,  color: '#ea580c' },
+                { y: 0.4,   h: 0.22, color: '#92400e' }
+            ];
+            stripes.forEach(s => {
+                ctx.fillStyle = s.color;
+                ctx.fillRect(x - r, y + s.y * r, r * 2, s.h * r);
+            });
+
+            // 大赤斑（横移動ループ）
+            const spotX = x + ((t * 28) % (r * 2.4)) - r * 1.2;
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.ellipse(spotX, y + r * 0.22, r * 0.26, r * 0.16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fed7aa';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 立体影
+            const shadow = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.4, x, y, r);
+            shadow.addColorStop(0, 'rgba(0,0,0,0)');
+            shadow.addColorStop(1, 'rgba(0,0,0,0.55)');
+            ctx.fillStyle = shadow;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            ctx.restore();
+        }
+
+        // 6. 土星（大きなわっかがゆらゆら）
+        function drawSaturn(x, y, r, t) {
+            const tilt = -0.25 + Math.sin(t * 1.5) * 0.04;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(tilt);
+
+            // 奥の輪
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.75)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.85, r * 0.44, 0, Math.PI, Math.PI * 2);
+            ctx.stroke();
+
+            // 本体
+            const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.6, '#f59e0b');
+            grad.addColorStop(1, '#92400e');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 手前の輪
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.92)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.85, r * 0.44, 0, 0, Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // 7. 天王星（横倒しの縦リングが回転）
+        function drawUranus(x, y, r, t) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(0.18); // ほぼ垂直の縦リング
+
+            // 奥の縦リング
+            ctx.strokeStyle = 'rgba(165, 243, 252, 0.45)';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 0.38, r * 1.55, 0, Math.PI * 0.5, Math.PI * 1.5);
+            ctx.stroke();
+
+            // 本体
+            const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+            grad.addColorStop(0, '#cffafe');
+            grad.addColorStop(0.6, '#22d3ee');
+            grad.addColorStop(1, '#0e7490');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 手前の縦リング
+            ctx.strokeStyle = 'rgba(165, 243, 252, 0.75)';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 0.38, r * 1.55, 0, -Math.PI * 0.5, Math.PI * 0.5);
+            ctx.stroke();
+
+            // リングに沿ってまわる衛星
+            const satAngle = t * 1.8;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(Math.cos(satAngle) * (r * 0.38), Math.sin(satAngle) * (r * 1.55), 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // 8. 海王星（深い青＋吹き荒れる風のライン）
+        function drawNeptune(x, y, r, t) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+            grad.addColorStop(0, '#60a5fa');
+            grad.addColorStop(0.55, '#2563eb');
+            grad.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            // 高速の風ストリーク
+            const wind1 = ((t * 55) % (r * 2.6)) - r * 1.3;
+            const wind2 = ((t * 42) % (r * 2.6)) - r * 1.3;
+            ctx.strokeStyle = 'rgba(191, 219, 254, 0.65)';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x + wind1 - 15, y - r * 0.3);
+            ctx.lineTo(x + wind1 + 20, y - r * 0.3);
+            ctx.moveTo(x - wind2 - 20, y + r * 0.25);
+            ctx.lineTo(x - wind2 + 15, y + r * 0.25);
+            ctx.stroke();
+
+            // 大暗斑
+            ctx.fillStyle = 'rgba(30, 27, 75, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(x + wind2 * 0.5, y, r * 0.22, r * 0.13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // イベント登録
+        planetButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectPlanet(btn.dataset.planet);
+            });
+        });
+
+        // クイズモード切り替え
+        quizToggleBtn.addEventListener('click', () => {
+            isQuizMode = !isQuizMode;
+            playSound('select', isQuizMode ? 'G5' : 'E5');
+            if (isQuizMode) {
+                guideViewEl.classList.add('hidden');
+                quizViewEl.classList.remove('hidden');
+                quizViewEl.classList.add('flex');
+                quizToggleTextEl.textContent = 'ずかんにもどる';
+                quizToggleBtn.classList.replace('bg-amber-500', 'bg-sky-400');
+                loadQuiz(currentQuizIndex);
+            } else {
+                quizViewEl.classList.add('hidden');
+                quizViewEl.classList.remove('flex');
+                guideViewEl.classList.remove('hidden');
+                quizToggleTextEl.textContent = 'ひみつクイズ';
+                quizToggleBtn.classList.replace('bg-sky-400', 'bg-amber-500');
+            }
+        });
+
+        // 音声ON/OFF切り替え
+        soundToggleBtn.addEventListener('click', () => {
+            isSoundOn = !isSoundOn;
+            soundIconEl.textContent = isSoundOn ? '🔊' : '🔇';
+            if (isSoundOn) playSound('select', 'C5');
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // 初期化
+        window.onload = function() {
+            resizeCanvas();
+            updateStampUI();
+            selectPlanet('earth');
+            drawScene();
+        };
+    </script>
+
+    <script>
+      (function () {
+        function fitCockpit() {
+          const card = document.querySelector('.spaceship-cockpit');
+          if (!card) return;
+          card.style.transform = 'none';
+          const vw = window.innerWidth - 10;
+          const vh = window.innerHeight - 10;
+          const w = card.offsetWidth || 672;
+          const h = card.offsetHeight || 620;
+          const scale = Math.min(vw / w, vh / h, 1);
+          if (scale < 0.995) {
+            card.style.transform = 'scale(' + scale.toFixed(4) + ')';
+          }
+        }
+        window.addEventListener('load', () => {
+          setTimeout(fitCockpit, 60);
+          setTimeout(fitCockpit, 350);
+          setTimeout(fitCockpit, 900);
+        });
+        window.addEventListener('resize', fitCockpit);
+        
+        let hmcAuto = true;
+        document.addEventListener('pointerdown', (e) => { if (e.isTrusted) hmcAuto = false; }, true);
+        const t3Actions = [
+          () => document.querySelector('[data-planet="mercury"]')?.click(),
+          () => document.querySelector('[data-planet="venus"]')?.click(),
+          () => document.querySelector('[data-planet="jupiter"]')?.click(),
+          () => document.querySelector('[data-planet="saturn"]')?.click(),
+          () => document.querySelector('[data-planet="uranus"]')?.click(),
+          () => document.querySelector('[data-planet="neptune"]')?.click(),
+          () => document.getElementById('quizToggleBtn')?.click(),
+          () => {
+            const opts = document.querySelectorAll('#quizOptions button');
+            const target = Array.from(opts).find((b) => !b.disabled && b.textContent.includes('もくせい')) || opts[0];
+            target?.click();
+          },
+          () => {
+            if (typeof isQuizMode !== 'undefined' && isQuizMode) document.getElementById('quizToggleBtn')?.click();
+            document.querySelector('[data-planet="mars"]')?.click();
+          },
+        ];
+        let t3Step = 0;
+        setTimeout(() => {
+          setInterval(() => {
+            if (!hmcAuto) return;
+            try { t3Actions[t3Step % t3Actions.length](); } catch {}
+            t3Step++;
+          }, 1750);
+        }, 1200);
+
+      })();
+    </script>
+  
+</body>
+</html>
